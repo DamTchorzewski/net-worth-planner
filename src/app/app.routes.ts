@@ -5,15 +5,31 @@ import type { Routes } from "@angular/router";
  * every page has an address per language (standards: accessibility.md, Locale).
  */
 const pages: Routes = [
-  { path: "", data: { page: "dashboard" }, loadComponent: placeholder },
-  { path: "net-worth", data: { page: "netWorth" }, loadComponent: placeholder },
+  {
+    path: "",
+    data: { page: "dashboard" },
+    loadComponent: () => import("./features/dashboard/dashboard-page").then((m) => m.DashboardPage),
+  },
+  {
+    path: "net-worth",
+    data: { page: "netWorth" },
+    loadComponent: () => import("./features/net-worth/net-worth-page").then((m) => m.NetWorthPage),
+  },
   { path: "cashflow", data: { page: "cashflow" }, loadComponent: placeholder },
-  { path: "loans", data: { page: "loans" }, loadComponent: placeholder },
+  {
+    path: "loans",
+    data: { page: "loans" },
+    loadComponent: () => import("./features/loans/loans-page").then((m) => m.LoansPage),
+  },
   { path: "taxes", data: { page: "taxes" }, loadComponent: placeholder },
   { path: "scenarios", data: { page: "scenarios" }, loadComponent: placeholder },
   { path: "simulation", data: { page: "simulation" }, loadComponent: placeholder },
   { path: "data", data: { page: "data" }, loadComponent: placeholder },
-  { path: "settings", data: { page: "settings" }, loadComponent: placeholder },
+  {
+    path: "settings",
+    data: { page: "settings" },
+    loadComponent: () => import("./features/settings/settings-page").then((m) => m.SettingsPage),
+  },
   {
     path: "**",
     data: { page: "notFound" },
