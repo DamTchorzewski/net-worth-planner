@@ -20,6 +20,7 @@ import {
   LucideX,
   type LucideIcon,
 } from "@lucide/angular";
+import { ConfirmHost } from "../../shared/ui/confirm";
 import { Logo } from "../../shared/ui/logo";
 import { I18n, urlInLocale } from "../i18n/i18n";
 import { Theme, type ThemeChoice } from "../theme/theme";
@@ -35,6 +36,7 @@ import { NAV_ITEMS } from "./nav-items";
     RouterLink,
     RouterLinkActive,
     Logo,
+    ConfirmHost,
     LucideDynamicIcon,
     LucideMenu,
     LucideX,

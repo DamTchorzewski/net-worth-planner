@@ -9,6 +9,7 @@ import {
   withComponentInputBinding,
   withInMemoryScrolling,
 } from "@angular/router";
+import { provideEchartsCore } from "ngx-echarts";
 import { routes } from "./app.routes";
 import { PageTitleStrategy } from "./core/i18n/page-title";
 
@@ -22,5 +23,9 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({ scrollPositionRestoration: "enabled", anchorScrolling: "enabled" }),
     ),
     { provide: TitleStrategy, useClass: PageTitleStrategy },
+    // ECharts loads on the first chart, not with the app (docs/frontend.md, Charts).
+    provideEchartsCore({
+      echarts: () => import("./shared/charts/echarts-setup").then((m) => m.default),
+    }),
   ],
 };
