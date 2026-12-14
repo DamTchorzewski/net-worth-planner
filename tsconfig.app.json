@@ -1,0 +1,9 @@
+/* The Angular app (src/) and the engine it imports. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": []
+  },
+  "include": ["src/**/*.ts", "engine/**/*.ts"],
+  "exclude": ["src/**/*.spec.ts", "engine/**/*.test.ts", "src/**/*.worker.ts"]
+}

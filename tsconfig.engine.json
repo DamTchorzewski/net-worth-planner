@@ -1,0 +1,9 @@
+/* The framework-free engine and its tests: no DOM, no Angular (eslint enforces the imports). */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "WebWorker"],
+    "types": ["node"]
+  },
+  "include": ["engine/**/*.ts", "vitest.engine.config.ts"]
+}
