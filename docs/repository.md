@@ -15,7 +15,7 @@ hand. The repository is **private** until the `v1.0.0` launch checklist in
 | Shown       | Releases on, Packages off (no image), Deployments off                                                                                                            |
 
 ```bash
-gh repo edit DamTchorzewski/wealthlab \
+gh repo edit DamTchorzewski/net-worth-planner \
   --description "Privacy-first financial simulator & net worth planner. Compare parallel life scenarios and run Monte Carlo stress tests locally." \
   --homepage "https://wealthlab.damreboot.pl" \
   --add-topic angular,typescript,personal-finance,monte-carlo,fire,financial-planning,local-first,pwa,echarts,web-workers,signals,net-worth

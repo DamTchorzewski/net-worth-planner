@@ -10,7 +10,7 @@ choice becomes an ADR in `docs/adr/` when it is built. Standards: `reops/standar
 loans and taxes, compare up to four life scenarios side by side, and stress-test the plan with thousands of Monte Carlo
 simulations, without an account and without connecting a bank.
 
-- Repository: `wealthlab`, MIT, holder DamReboot IT Damian Chabracki, private until `v1.0.0`.
+- Repository: `net-worth-planner`, MIT, holder DamReboot IT Damian Chabracki, private until `v1.0.0`.
 - About: `Privacy-first financial simulator & net worth planner. Compare parallel life scenarios and run Monte Carlo stress tests locally.`
 - Topics: `angular`, `typescript`, `personal-finance`, `monte-carlo`, `fire`, `financial-planning`, `local-first`,
   `pwa`, `echarts`, `web-workers`, `signals`, `net-worth`.
