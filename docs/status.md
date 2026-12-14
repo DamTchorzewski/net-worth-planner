@@ -7,9 +7,9 @@ What works, what waits and what is missing in WealthLab, as of **2026-12-14**. T
 
 | #   | Branch                | State       | Notes                                                                    |
 | --- | --------------------- | ----------- | ------------------------------------------------------------------------ |
-| M0  | `chore/bootstrap`     | in review   | workspace, CI, community files, docs, ADR 0001–0005, tokens, shell, i18n |
-| M1  | `feat/engine-core`    | not started |                                                                          |
-| M2  | `feat/net-worth`      | not started |                                                                          |
+| M0  | `chore/bootstrap`     | merged (#1) | workspace, CI, community files, docs, ADR 0001–0005, tokens, shell, i18n |
+| M1  | `feat/engine-core`    | merged (#2) | Money, FX, household schema, loans, projection                           |
+| M2  | `feat/net-worth`      | in review   | persistence, overview, net worth, loans, settings, NBP opt-in            |
 | M3  | `feat/cashflow-taxes` | not started |                                                                          |
 | M4  | `feat/multiverse`     | not started |                                                                          |
 | M5  | `feat/monte-carlo`    | not started |                                                                          |
@@ -26,6 +26,12 @@ What works, what waits and what is missing in WealthLab, as of **2026-12-14**. T
 - Engine: exact `Money` and dated FX, the household schema (Zod), loan schedules (equal/decreasing,
   30/360 or actual/365, rate changes, overpayments in both modes), the yearly projection with shortfalls
   ([engine.md](engine.md)).
+- The plan is stored in IndexedDB (Dexie) and saved after every change; a first visit gets the sample
+  household (names in the visitor's language), which can be kept or swapped for an empty plan.
+- Overview, Net worth (assets, liabilities, allocation, snapshots, exchange rates, NBP opt-in), Loans
+  (schedule by year, overpayment simulator: shorter term vs lower instalment, saved to the plan) and
+  Settings (assumptions, data reset and deletion). Cash flow, taxes, scenarios, the stress test and
+  import/export are still placeholders.
 
 ## Waits for the owner
 
