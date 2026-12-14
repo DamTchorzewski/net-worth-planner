@@ -45,3 +45,31 @@ a major third (1.25) from 16 px.
   not-advice disclaimer on every page.
 - Theme: system, light or dark, stored in `localStorage` and applied before the first paint by
   `public/theme-init.js` (an external file, so the CSP needs no inline script).
+
+## Building blocks
+
+- **Fields** (`shared/ui/fields.ts`): `wl-text-field` and `wl-select-field` give every input a visible
+  `<label>`, a hint and an error linked with `aria-describedby`, and `aria-invalid` once the person tried
+  to save. A failed save announces "2 fields need your attention" (`role="alert"`) and moves focus to the
+  first wrong field. Amounts are text inputs with `inputmode="decimal"` read by `parseAmount()`, so
+  `1 234,56` is typed the Polish way and stored as the decimal string `1234.56` (never a float).
+- **Dialogs** (`wl-dialog`): the native `<dialog>` with `showModal()`. Asset and liability forms open in
+  one; a deletion asks in `wl-confirm-host` (one per app, driven by the `Confirm` service).
+- **Tables**: `.wl-table` with `scope` on header cells, figures right-aligned in tabular numbers, wrapped
+  in a horizontally scrolling panel on phones. The table is `position: relative`, so its visually hidden
+  labels cannot widen the page.
+- **Charts** (`wl-chart`): ECharts with the SVG renderer, loaded on the first chart (a dynamic import
+  through `provideEchartsCore`, never in the first-load bundle). Colours come from the tokens through
+  `ChartTheme` and follow the theme; animation is off. Every chart has `role="img"` with a sentence that
+  states what it shows, and the same numbers in a table under "Show the numbers as a table".
+- **Status messages** that follow an action (saved, rates fetched) sit in a `role="status"` region next
+  to the control.
+
+## Pages (M2)
+
+| Page      | What it does                                                                                                                                                                                                      |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview  | the sample banner, net worth today, in 10 and 20 years (nominal and in today's money), the savings rate of the first full year, the projection chart with the first goal, the year-by-year table, the assumptions |
+| Net worth | assets and liabilities (add, edit, delete in dialogs), allocation by kind, history snapshots, exchange rates (typed in or fetched from NBP after the opt-in)                                                      |
+| Loans     | the chosen loan today, the overpayment simulator (monthly, yearly or once; shorter term vs lower instalment against no overpayment; save to the plan), the schedule by year                                       |
+| Settings  | plan name, currency, inflation, length, start, the account that receives the surplus; the NBP opt-in; sample, empty plan, delete all data; version                                                                |
