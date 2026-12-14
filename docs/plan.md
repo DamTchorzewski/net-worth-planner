@@ -86,25 +86,25 @@ Playwright e2e.
 
 ## Milestones
 
-| #  | Branch                  | Delivers                                                                                      | Done when                                                       |
-| -- | ----------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| M0 | `chore/bootstrap`       | Angular workspace per standards, CI, `.github/` community files, docs skeleton, ADR 0001-0003, design tokens, shell, i18n | `pnpm check` and CI green                                      |
-| M1 | `feat/engine-core`      | Money/FX, household model, deterministic projection, loans with overpayments                  | worked examples (bank schedules) match to the cent              |
-| M2 | `feat/net-worth`        | accounts, assets, liabilities, snapshots, dashboard, persistence                              | e2e add/edit/delete survives reload                            |
-| M3 | `feat/cashflow-taxes`   | flows, events, inflation, Sankey, PL tax plugins 2026 (+ generic)                             | tax tests from official examples, sources cited                 |
-| M4 | `feat/multiverse`       | scenario fork/compare (up to 4), overlay chart, difference tables                             | compare view stays under 100 ms per interaction                 |
-| M5 | `feat/monte-carlo`      | worker pool, return models, stress presets, fan chart, success probability                    | 10 000 paths × 50 years < 3 s on a mid laptop; seeded results stable |
-| M6 | `feat/import-export`    | CSV/OFX import with bank presets, encrypted export/import, share link                         | round-trip tests; nothing leaves the browser (network test)     |
-| M7 | `chore/launch`          | PWA, a11y light/dark, Lighthouse, sample household, README with hero GIF, docs, `v1.0.0`      | `open-source.md` launch checklist complete                      |
+| #   | Branch                | Delivers                                                                                                                  | Done when                                                            |
+| --- | --------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| M0  | `chore/bootstrap`     | Angular workspace per standards, CI, `.github/` community files, docs skeleton, ADR 0001-0003, design tokens, shell, i18n | `pnpm check` and CI green                                            |
+| M1  | `feat/engine-core`    | Money/FX, household model, deterministic projection, loans with overpayments                                              | worked examples (bank schedules) match to the cent                   |
+| M2  | `feat/net-worth`      | accounts, assets, liabilities, snapshots, dashboard, persistence                                                          | e2e add/edit/delete survives reload                                  |
+| M3  | `feat/cashflow-taxes` | flows, events, inflation, Sankey, PL tax plugins 2026 (+ generic)                                                         | tax tests from official examples, sources cited                      |
+| M4  | `feat/multiverse`     | scenario fork/compare (up to 4), overlay chart, difference tables                                                         | compare view stays under 100 ms per interaction                      |
+| M5  | `feat/monte-carlo`    | worker pool, return models, stress presets, fan chart, success probability                                                | 10 000 paths × 50 years < 3 s on a mid laptop; seeded results stable |
+| M6  | `feat/import-export`  | CSV/OFX import with bank presets, encrypted export/import, share link                                                     | round-trip tests; nothing leaves the browser (network test)          |
+| M7  | `chore/launch`        | PWA, a11y light/dark, Lighthouse, sample household, README with hero GIF, docs, `v1.0.0`                                  | `open-source.md` launch checklist complete                           |
 
 ## Risks
 
-| Risk                                      | Answer                                                                         |
-| ----------------------------------------- | ------------------------------------------------------------------------------ |
-| tax rules change every year               | plugins versioned per year with tests; a banner when the year's rules are missing |
-| users read results as advice              | disclaimer, assumptions panel next to every result, editable parameters        |
-| historical return data licensing          | parametric models by default; bootstrap only from data with a clear license    |
-| large state in IndexedDB                  | snapshots compacted, export/import tested with a 20-year household             |
+| Risk                             | Answer                                                                            |
+| -------------------------------- | --------------------------------------------------------------------------------- |
+| tax rules change every year      | plugins versioned per year with tests; a banner when the year's rules are missing |
+| users read results as advice     | disclaimer, assumptions panel next to every result, editable parameters           |
+| historical return data licensing | parametric models by default; bootstrap only from data with a clear license       |
+| large state in IndexedDB         | snapshots compacted, export/import tested with a 20-year household                |
 
 ## Owner steps
 
