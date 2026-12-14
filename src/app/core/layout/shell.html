@@ -1,0 +1,151 @@
+<a
+  href="#main"
+  class="sr-only z-50 rounded-control bg-accent px-4 py-2 font-semibold text-accent-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+  >{{ t().shell.skipLink }}</a
+>
+
+<ng-template #navigation let-inDialog="inDialog">
+  <nav [attr.aria-label]="t().shell.mainNav" class="flex flex-col gap-0.5">
+    @for (item of nav; track item.path) {
+      <a
+        [routerLink]="i18n.link(item.path)"
+        routerLinkActive="bg-accent-soft text-ink font-semibold"
+        #rla="routerLinkActive"
+        [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+        [attr.aria-current]="rla.isActive ? 'page' : null"
+        (click)="inDialog && closeMenu()"
+        class="flex min-h-10 items-center gap-3 rounded-control px-3 text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
+      >
+        <svg [lucideIcon]="item.icon" [size]="18" [strokeWidth]="1.75"></svg>
+        <span>{{ t().nav[item.label] }}</span>
+      </a>
+    }
+  </nav>
+</ng-template>
+
+<ng-template #preferences let-group="group">
+  <div class="flex flex-col gap-4 text-sm">
+    <fieldset>
+      <legend class="mb-1.5 font-semibold">
+        {{ t().shell.theme }}:
+        <span class="font-normal text-ink-2">{{ themeLabel(theme.choice()) }}</span>
+      </legend>
+      <div class="flex rounded-control border border-line-strong p-0.5">
+        @for (option of themes; track option.value) {
+          <label
+            [title]="themeLabel(option.value)"
+            class="flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[0.375rem] px-2 has-checked:bg-accent has-checked:text-accent-ink has-focus-visible:outline-2 has-focus-visible:outline-focus"
+          >
+            <input
+              type="radio"
+              [name]="group"
+              class="sr-only"
+              [value]="option.value"
+              [checked]="theme.choice() === option.value"
+              (change)="theme.choice.set(option.value)"
+            />
+            <svg [lucideIcon]="option.icon" [size]="16"></svg>
+            <span class="sr-only">{{ themeLabel(option.value) }}</span>
+          </label>
+        }
+      </div>
+    </fieldset>
+    <p class="flex items-center justify-between gap-2">
+      <span class="font-semibold">{{ t().shell.language }}</span>
+      <a
+        [href]="otherLocaleUrl()"
+        [attr.hreflang]="i18n.otherLocale()"
+        [attr.lang]="i18n.otherLocale()"
+        class="underline decoration-line-strong underline-offset-4 hover:decoration-ink"
+        >{{ t().shell.switchToOther }}</a
+      >
+    </p>
+  </div>
+</ng-template>
+
+<div class="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
+  <!-- Wide screens: a sticky sidebar. -->
+  <aside
+    class="sticky top-0 hidden h-dvh flex-col gap-8 border-r border-line bg-surface px-4 py-6 lg:flex"
+  >
+    <a
+      [routerLink]="i18n.link('/')"
+      class="flex items-center gap-2.5 px-2 font-display text-xl font-semibold tracking-tight"
+    >
+      <wl-logo />
+      {{ t().meta.appName }}
+    </a>
+    <ng-container *ngTemplateOutlet="navigation; context: { inDialog: false }" />
+    <div class="mt-auto flex flex-col gap-5 px-2">
+      <ng-container *ngTemplateOutlet="preferences; context: { group: 'theme-side' }" />
+    </div>
+  </aside>
+
+  <!-- Small screens: a top bar and the same navigation in a modal dialog. -->
+  <header
+    class="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface/95 px-4 py-2 backdrop-blur lg:hidden"
+  >
+    <a
+      [routerLink]="i18n.link('/')"
+      class="flex min-h-11 items-center gap-2 font-display text-lg font-semibold"
+    >
+      <wl-logo />
+      {{ t().meta.appName }}
+    </a>
+    <button
+      type="button"
+      class="inline-flex size-11 items-center justify-center rounded-control hover:bg-surface-2"
+      [attr.aria-label]="t().shell.openMenu"
+      aria-haspopup="dialog"
+      (click)="openMenu()"
+    >
+      <svg lucideMenu [size]="22"></svg>
+    </button>
+  </header>
+  <dialog
+    #menu
+    aria-labelledby="menu-title"
+    class="m-0 ml-auto h-dvh max-h-dvh w-[min(20rem,88vw)] max-w-none bg-surface p-0 text-ink backdrop:bg-black/40"
+  >
+    <div class="flex h-full flex-col gap-6 px-4 py-4">
+      <div class="flex items-center justify-between">
+        <h2 id="menu-title" class="px-2 font-display text-lg font-semibold">
+          {{ t().meta.appName }}
+        </h2>
+        <button
+          type="button"
+          class="inline-flex size-11 items-center justify-center rounded-control hover:bg-surface-2"
+          [attr.aria-label]="t().shell.closeMenu"
+          (click)="closeMenu()"
+        >
+          <svg lucideX [size]="22"></svg>
+        </button>
+      </div>
+      <ng-container *ngTemplateOutlet="navigation; context: { inDialog: true }" />
+      <div class="mt-auto px-2 pb-2">
+        <ng-container *ngTemplateOutlet="preferences; context: { group: 'theme-menu' }" />
+      </div>
+    </div>
+  </dialog>
+
+  <div class="flex min-w-0 flex-col">
+    <main
+      id="main"
+      tabindex="-1"
+      class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 md:px-8 md:py-10"
+    >
+      <router-outlet />
+    </main>
+    <footer class="border-t border-line px-4 py-5 text-sm text-ink-2 md:px-8">
+      <div
+        class="mx-auto flex max-w-7xl flex-col gap-2 md:flex-row md:items-center md:justify-between"
+      >
+        <p class="flex items-center gap-2">
+          <svg lucideShieldCheck [size]="16" class="text-positive"></svg>
+          {{ t().shell.localOnly }}
+        </p>
+        <p class="max-w-2xl">{{ t().shell.disclaimer }}</p>
+      </div>
+    </footer>
+  </div>
+</div>

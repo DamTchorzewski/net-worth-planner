@@ -1,0 +1,229 @@
+/*
+ * WealthLab design tokens. Semantic colours live in CSS variables per theme (light, dark) and are mapped
+ * into Tailwind with `@theme inline`, so `bg-surface` or `text-ink-2` follow the theme by themselves.
+ * Every text pair meets WCAG 2.2 AA in both themes (checked by tests/e2e/a11y.spec.ts).
+ * The reasoning behind the palette and type is in docs/frontend.md.
+ */
+@import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque/wght.css";
+@import "@fontsource-variable/public-sans/wght.css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+  --wl-bg: #f3f6f3;
+  --wl-surface: #ffffff;
+  --wl-surface-2: #e9eee9;
+  --wl-line: #d2dad3;
+  --wl-line-strong: #76847a;
+  --wl-ink: #15212b;
+  --wl-ink-2: #4a5862;
+  --wl-accent: #17695e;
+  --wl-accent-hover: #0f5249;
+  --wl-accent-ink: #ffffff;
+  --wl-accent-soft: #d9ece6;
+  --wl-positive: #17695e;
+  --wl-negative: #b3261e;
+  --wl-warning: #7f5400;
+  --wl-focus: #1a5fd0;
+  /* The four universes of the multiverse view, in fork order. */
+  --wl-s1: #17695e;
+  --wl-s2: #4b53c9;
+  --wl-s3: #a35f00;
+  --wl-s4: #b23a6f;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --wl-bg: #0e191f;
+  --wl-surface: #15232b;
+  --wl-surface-2: #1c2d36;
+  --wl-line: #2a3d47;
+  --wl-line-strong: #71878f;
+  --wl-ink: #e6eeea;
+  --wl-ink-2: #a5b5b2;
+  --wl-accent: #5fc9b4;
+  --wl-accent-hover: #86dccb;
+  --wl-accent-ink: #0b1a17;
+  --wl-accent-soft: #163a35;
+  --wl-positive: #5fc9b4;
+  --wl-negative: #ff8f85;
+  --wl-warning: #e9b44c;
+  --wl-focus: #8ab4ff;
+  --wl-s1: #5fc9b4;
+  --wl-s2: #a3a9ff;
+  --wl-s3: #e9b44c;
+  --wl-s4: #f392bd;
+}
+
+@theme inline {
+  --color-bg: var(--wl-bg);
+  --color-surface: var(--wl-surface);
+  --color-surface-2: var(--wl-surface-2);
+  --color-line: var(--wl-line);
+  --color-line-strong: var(--wl-line-strong);
+  --color-ink: var(--wl-ink);
+  --color-ink-2: var(--wl-ink-2);
+  --color-accent: var(--wl-accent);
+  --color-accent-hover: var(--wl-accent-hover);
+  --color-accent-ink: var(--wl-accent-ink);
+  --color-accent-soft: var(--wl-accent-soft);
+  --color-positive: var(--wl-positive);
+  --color-negative: var(--wl-negative);
+  --color-warning: var(--wl-warning);
+  --color-focus: var(--wl-focus);
+  --color-s1: var(--wl-s1);
+  --color-s2: var(--wl-s2);
+  --color-s3: var(--wl-s3);
+  --color-s4: var(--wl-s4);
+}
+
+@theme {
+  --font-sans: "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Public Sans Variable", ui-sans-serif, sans-serif;
+  /* A modular scale on a 1.25 ratio (major third) from a 16 px body. */
+  --text-xs: 0.8rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5625rem;
+  --text-2xl: 1.953rem;
+  --text-3xl: 2.441rem;
+  --text-4xl: 3.052rem;
+  --text-5xl: 3.815rem;
+  --radius-control: 0.5rem;
+  --radius-panel: 0.875rem;
+}
+
+@layer base {
+  html {
+    background: var(--wl-bg);
+    color: var(--wl-ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100dvh;
+    font-size: var(--text-base);
+    line-height: 1.55;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    line-height: 1.15;
+    text-wrap: balance;
+    font-variation-settings: "opsz" 48;
+  }
+
+  /* Money and figures line up in columns. */
+  .num,
+  td,
+  th {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--wl-focus);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  ::selection {
+    background: var(--wl-accent-soft);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .wl-panel {
+    background: var(--wl-surface);
+    border: 1px solid var(--wl-line);
+    border-radius: var(--radius-panel);
+  }
+
+  .wl-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    border-radius: var(--radius-control);
+    font-weight: 600;
+    background: var(--wl-accent);
+    color: var(--wl-accent-ink);
+    transition: background-color 120ms ease;
+  }
+
+  .wl-button:hover {
+    background: var(--wl-accent-hover);
+  }
+
+  .wl-button-quiet {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0 0.875rem;
+    border-radius: var(--radius-control);
+    font-weight: 500;
+    color: var(--wl-ink);
+    border: 1px solid var(--wl-line-strong);
+    background: transparent;
+  }
+
+  .wl-button-quiet:hover {
+    background: var(--wl-surface-2);
+  }
+
+  .wl-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .wl-field > label,
+  .wl-label {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--wl-ink);
+  }
+
+  .wl-input {
+    min-height: 2.5rem;
+    padding: 0 0.75rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--wl-line-strong);
+    background: var(--wl-surface);
+    color: var(--wl-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wl-input[aria-invalid="true"] {
+    border-color: var(--wl-negative);
+  }
+
+  .wl-hint {
+    font-size: var(--text-sm);
+    color: var(--wl-ink-2);
+  }
+
+  .wl-error {
+    font-size: var(--text-sm);
+    color: var(--wl-negative);
+  }
+}
