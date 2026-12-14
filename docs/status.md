@@ -23,6 +23,9 @@ What works, what waits and what is missing in WealthLab, as of **2026-12-14**. T
 - `pnpm check` (format, lint, three typechecks, engine and app tests) and `pnpm test:e2e` (smoke, axe in
   both themes, no foreign requests, reduced motion, shell flows) under the production CSP.
 - Workflows: CI, Build & Deploy, Weekly, Release.
+- Engine: exact `Money` and dated FX, the household schema (Zod), loan schedules (equal/decreasing,
+  30/360 or actual/365, rate changes, overpayments in both modes), the yearly projection with shortfalls
+  ([engine.md](engine.md)).
 
 ## Waits for the owner
 
