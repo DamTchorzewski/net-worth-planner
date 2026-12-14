@@ -1,0 +1,9 @@
+/* Playwright tests and config. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"]
+  },
+  "include": ["tests/**/*.ts", "playwright.config.ts"]
+}
