@@ -5,5 +5,5 @@
     "lib": ["ES2023", "WebWorker"],
     "types": ["node"]
   },
-  "include": ["engine/**/*.ts", "vitest.engine.config.ts"]
+  "include": ["engine/**/*.ts", "vitest.engine.config.mts"]
 }
