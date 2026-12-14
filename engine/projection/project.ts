@@ -1,0 +1,284 @@
+import { amortise, type Schedule } from "../loans/amortisation";
+import type { CurrencyCode } from "../money/currency";
+import { Decimal, dec, ONE, pct, ZERO } from "../money/decimal";
+import { FxTable } from "../money/fx";
+import { Money } from "../money/money";
+import { type Account, type Flow, type Household, LIQUID_ORDER } from "../model/household";
+import { parseIsoDate, yearOf } from "../time/dates";
+
+/** Gross incomes of one year by tax type, in the base currency, handed to a tax plugin. */
+export interface YearIncome {
+  year: number;
+  /** Gross incomes by flow category (employment, b2b, rental, …). */
+  byCategory: Record<string, Decimal>;
+  /** The flows themselves, for plugins that need the owner or details. */
+  flows: { flow: Flow; amount: Decimal }[];
+}
+
+/** The tax hook: returns the tax and contributions due on the gross incomes of a year. */
+export type TaxFn = (income: YearIncome) => Decimal;
+
+export interface ProjectionOptions {
+  /** Taxes on gross incomes (the M3 plugins). Without it gross incomes are taken as they are. */
+  tax?: TaxFn;
+  /** Overrides the plan's horizon. */
+  years?: number;
+}
+
+export interface ProjectionYear {
+  year: number;
+  income: Money;
+  expenses: Money;
+  taxes: Money;
+  /** Instalments and overpayments of all loans. */
+  debtService: Money;
+  interestPaid: Money;
+  /** One-off events of the year (positive in, negative out). */
+  events: Money;
+  /** Income − expenses − taxes − debt service + events. */
+  netCashFlow: Money;
+  /** Investment growth of the year. */
+  growth: Money;
+  assets: Money;
+  liabilities: Money;
+  netWorth: Money;
+  /** Net worth in money of the start year (deflated by the assumed inflation). */
+  netWorthReal: Money;
+  /** Balances at the end of the year by account id, unrounded decimal strings. */
+  accounts: Record<string, string>;
+  /** Liabilities at the end of the year by id. */
+  debts: Record<string, string>;
+  /** True when the liquid assets did not cover the year's deficit. */
+  shortfall: boolean;
+}
+
+export interface Projection {
+  currency: CurrencyCode;
+  startYear: number;
+  years: ProjectionYear[];
+  /** The first year whose deficit the liquid assets could not cover, or null. */
+  firstShortfallYear: number | null;
+}
+
+/**
+ * The deterministic projection of a household, year by year, in exact decimals (ADR 0002).
+ *
+ * Conventions, chosen to be simple to explain and shown in the assumptions panel:
+ * - foreign-currency amounts are converted at the latest known rate on the plan's start date and that
+ *   rate is kept for the whole projection;
+ * - a flow grows once a year (from the year after the plan starts) by inflation, a fixed rate or not at
+ *   all; monthly flows count only the months between `from` and `to`; the start year counts the months
+ *   from the plan's start month;
+ * - accounts earn their annual return on the balance at the start of the year (in the start year only for
+ *   its remaining months); the year's net cash flow
+ *   is added at the end of the year (to the main account when positive; when negative it is taken from
+ *   liquid assets in the order of LIQUID_ORDER);
+ * - loans follow their exact schedules: the instalments and overpayments of the calendar year are the
+ *   debt service; their balance at the year's end is the liability;
+ * - real net worth divides by (1 + inflation)^(year − start year).
+ */
+export function project(household: Household, options: ProjectionOptions = {}): Projection {
+  const base = household.baseCurrency;
+  const startDate = household.startDate;
+  const startYear = yearOf(startDate);
+  const startMonth = parseIsoDate(startDate).m;
+  const fx = new FxTable(household.fxRates);
+  const toBase = (amount: Decimal, currency: CurrencyCode): Decimal =>
+    currency === base ? amount : fx.convert(Money.of(amount, currency), base, startDate).amount;
+  const inflation = pct(household.assumptions.inflation);
+  const horizon = options.years ?? household.horizonYears;
+
+  const balances = new Map<string, Decimal>(
+    household.accounts.map((a) => [a.id, toBase(dec(a.balance), a.currency)]),
+  );
+  const accountById = new Map(household.accounts.map((a) => [a.id, a]));
+  const mainId = pickMainAccount(household.accounts, household.assumptions.mainAccountId);
+
+  const schedules = new Map<string, Schedule>();
+  for (const l of household.liabilities) {
+    if (l.loan) schedules.set(l.id, amortise({ ...l.loan, currency: l.currency }));
+  }
+
+  const years: ProjectionYear[] = [];
+  let firstShortfallYear: number | null = null;
+  const money = (d: Decimal) => Money.of(d, base).round();
+
+  for (let i = 0; i < horizon; i++) {
+    const year = startYear + i;
+
+    // Incomes and expenses.
+    let income = ZERO;
+    let expenses = ZERO;
+    const incomeFlows: { flow: Flow; amount: Decimal }[] = [];
+    const byCategory: Record<string, Decimal> = {};
+    for (const flow of household.flows) {
+      const amount = flowInYear(flow, year, startYear, startMonth, inflation);
+      if (amount.isZero()) continue;
+      const inBase = toBase(amount, flow.currency);
+      if (flow.kind === "income") {
+        income = income.add(inBase);
+        if (flow.gross) {
+          incomeFlows.push({ flow, amount: inBase });
+          byCategory[flow.category] = (byCategory[flow.category] ?? ZERO).add(inBase);
+        }
+      } else {
+        expenses = expenses.add(inBase);
+      }
+    }
+    const taxes =
+      options.tax && incomeFlows.length
+        ? options.tax({ year, byCategory, flows: incomeFlows })
+        : ZERO;
+
+    // Loans: instalments of this calendar year and the balance at its end.
+    let debtService = ZERO;
+    let interestPaid = ZERO;
+    const debts: Record<string, string> = {};
+    let liabilities = ZERO;
+    for (const l of household.liabilities) {
+      const schedule = schedules.get(l.id);
+      let balance: Decimal;
+      if (schedule) {
+        let paid = ZERO;
+        let interest = ZERO;
+        for (const row of schedule.rows) {
+          if (yearOf(row.date) !== year || row.date < startDate) continue;
+          paid = paid.add(row.payment.amount).add(row.overpayment.amount);
+          interest = interest.add(row.interest.amount);
+        }
+        debtService = debtService.add(toBase(paid, l.currency));
+        interestPaid = interestPaid.add(toBase(interest, l.currency));
+        balance = loanBalanceAt(schedule, l.loan!.principal, year);
+      } else {
+        balance = dec(l.balance);
+      }
+      const inBase = toBase(balance, l.currency);
+      debts[l.id] = inBase.toString();
+      liabilities = liabilities.add(inBase);
+    }
+
+    // One-off events.
+    let events = ZERO;
+    for (const e of household.events) {
+      if (yearOf(e.date) === year && e.date >= startDate)
+        events = events.add(toBase(dec(e.amount), e.currency));
+    }
+
+    // Growth on the balances at the start of the year (the start year counts from the plan's month).
+    let growth = ZERO;
+    const fraction = i === 0 ? new Decimal(13 - startMonth).div(12) : ONE;
+    for (const [accountId, balance] of balances) {
+      const account = accountById.get(accountId)!;
+      const g = balance.mul(pct(account.annualReturn)).mul(fraction);
+      growth = growth.add(g);
+      balances.set(accountId, balance.add(g));
+    }
+
+    // The year's net cash flow lands in the main account or is drawn from liquid assets.
+    const net = income.sub(expenses).sub(taxes).sub(debtService).add(events);
+    let shortfall = false;
+    if (net.gte(0)) {
+      if (mainId) balances.set(mainId, (balances.get(mainId) ?? ZERO).add(net));
+    } else {
+      let need = net.neg();
+      for (const account of liquidAccounts(household.accounts, mainId)) {
+        if (need.isZero()) break;
+        const available = balances.get(account.id) ?? ZERO;
+        if (available.lte(0)) continue;
+        const take = Decimal.min(available, need);
+        balances.set(account.id, available.sub(take));
+        need = need.sub(take);
+      }
+      if (need.gt(0)) {
+        shortfall = true;
+        firstShortfallYear ??= year;
+        // The uncovered deficit is debt: shown as a negative main balance, so net worth stays honest.
+        if (mainId) balances.set(mainId, (balances.get(mainId) ?? ZERO).sub(need));
+      }
+    }
+
+    let assets = ZERO;
+    const accounts: Record<string, string> = {};
+    for (const [accountId, balance] of balances) {
+      accounts[accountId] = balance.toString();
+      assets = assets.add(balance);
+    }
+    const netWorth = assets.sub(liabilities);
+    const deflator = ONE.add(inflation).pow(i + 1);
+
+    years.push({
+      year,
+      income: money(income),
+      expenses: money(expenses),
+      taxes: money(taxes),
+      debtService: money(debtService),
+      interestPaid: money(interestPaid),
+      events: money(events),
+      netCashFlow: money(net),
+      growth: money(growth),
+      assets: money(assets),
+      liabilities: money(liabilities),
+      netWorth: money(netWorth),
+      netWorthReal: money(netWorth.div(deflator)),
+      accounts,
+      debts,
+      shortfall,
+    });
+  }
+
+  return { currency: base, startYear, years, firstShortfallYear };
+}
+
+/** The amount a flow pays in `year`, before currency conversion. */
+export function flowInYear(
+  flow: Flow,
+  year: number,
+  startYear: number,
+  startMonth: number,
+  inflation: Decimal,
+): Decimal {
+  const first = flow.from ? parseIsoDate(flow.from) : null;
+  const last = flow.to ? parseIsoDate(flow.to) : null;
+  const fromMonth = Math.max(
+    year === startYear ? startMonth : 1,
+    first && first.y === year ? first.m : 1,
+  );
+  const toMonth = last && last.y === year ? last.m : 12;
+  if ((first && first.y > year) || (last && last.y < year) || toMonth < fromMonth) return ZERO;
+
+  const rate =
+    flow.growth === "inflation" ? inflation : flow.growth === "fixed" ? pct(flow.growthRate) : ZERO;
+  const grown = dec(flow.amount).mul(ONE.add(rate).pow(year - startYear));
+  if (flow.every === "month") return grown.mul(toMonth - fromMonth + 1);
+  // A yearly flow is paid once, in its first active month.
+  return grown;
+}
+
+/** The balance after the last instalment paid in or before `year` (the full principal before the first). */
+function loanBalanceAt(schedule: Schedule, principal: string, year: number): Decimal {
+  let balance = dec(principal);
+  for (const row of schedule.rows) {
+    if (yearOf(row.date) > year) break;
+    balance = row.balance.amount;
+  }
+  return balance;
+}
+
+function pickMainAccount(accounts: readonly Account[], preferred?: string): string | undefined {
+  if (preferred && accounts.some((a) => a.id === preferred)) return preferred;
+  return (
+    accounts.find((a) => a.kind === "cash")?.id ??
+    accounts.find((a) => a.kind === "savings")?.id ??
+    accounts[0]?.id
+  );
+}
+
+function liquidAccounts(accounts: readonly Account[], mainId?: string): Account[] {
+  const rank = (a: Account) => {
+    const r = LIQUID_ORDER.indexOf(a.kind);
+    return r < 0 ? Number.POSITIVE_INFINITY : r;
+  };
+  return accounts
+    .filter((a) => a.wrapper === "none" && LIQUID_ORDER.includes(a.kind))
+    .sort((a, b) => (a.id === mainId ? -1 : b.id === mainId ? 1 : rank(a) - rank(b)));
+}
