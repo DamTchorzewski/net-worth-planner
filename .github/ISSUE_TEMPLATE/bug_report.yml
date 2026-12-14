@@ -1,0 +1,52 @@
+name: Bug report
+description: Something in WealthLab does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please never paste real account numbers or amounts you want to keep private:
+        a scenario exported with the anonymised share link is enough.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Settings → About shows it, or the release you run.
+      placeholder: v1.0.0
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and browser
+      placeholder: Windows 11, Chrome 143
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Loans
+        2. Add a mortgage of 500 000 PLN at 7 % for 25 years
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console output or screenshots
+      description: Optional. The browser console (F12) often shows the cause.
+      render: text
