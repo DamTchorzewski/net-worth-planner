@@ -190,6 +190,80 @@
     background: var(--wl-surface-2);
   }
 
+  .wl-button-danger {
+    background: var(--wl-negative);
+    color: var(--wl-surface);
+  }
+
+  .wl-button-danger:hover {
+    background: var(--wl-negative);
+    filter: brightness(0.92);
+  }
+
+  .wl-button:disabled,
+  .wl-button-quiet:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .wl-icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius-control);
+    color: var(--wl-ink-2);
+  }
+
+  .wl-icon-button:hover {
+    background: var(--wl-surface-2);
+    color: var(--wl-ink);
+  }
+
+  .wl-table {
+    /* Contains the sr-only labels, so they cannot widen the page past a scrolling table. */
+    position: relative;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+
+  .wl-table th {
+    text-align: left;
+    font-weight: 600;
+    color: var(--wl-ink-2);
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--wl-line);
+    white-space: nowrap;
+  }
+
+  .wl-table td {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--wl-line);
+    vertical-align: middle;
+  }
+
+  .wl-table .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .wl-kpi-label {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--wl-ink-2);
+  }
+
+  .wl-kpi {
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
   .wl-field {
     display: flex;
     flex-direction: column;
