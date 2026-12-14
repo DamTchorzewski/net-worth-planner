@@ -91,6 +91,7 @@ Branches, pull requests and commits follow `reops/standards/git.md`; the workflo
 | [docs/architecture.md](docs/architecture.md) | how it is built                                   |
 | [docs/decisions.md](docs/decisions.md)       | index of the ADRs and other decisions             |
 | [docs/adr/](docs/adr/)                       | architecture decision records                     |
+| [docs/engine.md](docs/engine.md)             | money, loans, projection: rules and tests         |
 | [docs/frontend.md](docs/frontend.md)         | design direction, tokens, shell                   |
 | [docs/testing.md](docs/testing.md)           | the test suites and how to run them               |
 | [docs/deployment.md](docs/deployment.md)     | hosting, workflows, variables, releases, rollback |
