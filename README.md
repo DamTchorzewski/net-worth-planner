@@ -3,7 +3,7 @@
 <p align="center"><b>Plan your money in your browser: net worth, cash flow, loans and Polish taxes, up to four futures side by side, and thousands of Monte Carlo stress tests, with no account and no bank connection.</b></p>
 
 <p align="center">
-  <a href="https://github.com/DamTchorzewski/wealthlab/actions/workflows/deploy.yml"><img alt="Build & Deploy" src="https://img.shields.io/github/actions/workflow/status/DamTchorzewski/wealthlab/deploy.yml?branch=main&style=flat&label=build"></a>
+  <a href="https://github.com/DamTchorzewski/net-worth-planner/actions/workflows/deploy.yml"><img alt="Build & Deploy" src="https://img.shields.io/github/actions/workflow/status/DamTchorzewski/net-worth-planner/deploy.yml?branch=main&style=flat&label=build"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-17695e?style=flat"></a>
   <img alt="Angular 22" src="https://img.shields.io/badge/Angular-22-dd0031?style=flat">
 </p>

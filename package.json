@@ -1,11 +1,11 @@
 {
-  "name": "wealthlab",
+  "name": "net-worth-planner",
   "version": "0.1.0",
   "description": "Privacy-first financial simulator & net worth planner. Compare parallel life scenarios and run Monte Carlo stress tests locally.",
   "author": "DamReboot IT Damian Chabracki",
   "license": "MIT",
   "private": true,
-  "repository": "github:DamTchorzewski/wealthlab",
+  "repository": "github:DamTchorzewski/net-worth-planner",
   "homepage": "https://wealthlab.damreboot.pl",
   "engines": {
     "node": ">=22.22.3"
