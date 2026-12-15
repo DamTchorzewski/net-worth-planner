@@ -55,7 +55,6 @@
     "@ngrx/signals": "^22.0.1",
     "comlink": "^4.4.2",
     "decimal.js": "^10.6.0",
-    "dexie": "^4.4.7",
     "echarts": "^6.1.0",
     "hash-wasm": "4.13.0",
     "lucide": "1.91.0",
