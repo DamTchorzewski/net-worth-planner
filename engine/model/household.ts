@@ -118,7 +118,37 @@ export const liabilitySchema = z.object({
 });
 
 export const FLOW_KINDS = ["income", "expense"] as const;
+/** How an income is taxed by a tax profile: the flow's category for incomes. */
 export const INCOME_TYPES = ["employment", "b2b", "rental", "pension", "benefit", "other"] as const;
+export type IncomeType = (typeof INCOME_TYPES)[number];
+/** Suggested categories of expenses (the field is free text, these are the ones the UI offers). */
+export const EXPENSE_CATEGORIES = [
+  "living",
+  "housing",
+  "children",
+  "transport",
+  "health",
+  "education",
+  "leisure",
+  "insurance",
+  "saving",
+  "other",
+] as const;
+
+/** The tax profiles a plan can use: incomes entered net, Polish rules, or one flat rate. */
+export const TAX_PROFILES = ["none", "pl", "generic"] as const;
+
+/** How a sole-trader income (b2b) is taxed in Poland. */
+export const businessSchema = z.object({
+  /** Scale (12/32 %), flat tax (liniowy 19 %) or the lump sum on revenue (ryczałt). */
+  form: z.enum(["scale", "linear", "lump"]).default("linear"),
+  /** The lump-sum rate in percent: 12 for IT services, 15 for many services, 8.5 for some. */
+  lumpRate: percent.default("12"),
+  /** Social contributions: the full base, the preferential one (first 24 months), or none. */
+  zus: z.enum(["full", "preferential", "none"]).default("full"),
+  /** Business costs as a share of revenue, percent (not used by the lump sum). */
+  costShare: percent.default("0"),
+});
 
 export const flowSchema = z.object({
   id,
@@ -140,6 +170,12 @@ export const flowSchema = z.object({
   accountId: id.optional(),
   /** Gross income taxed by a tax profile (M3); a net amount is taken as it is. */
   gross: z.boolean().default(false),
+  /** Employment only: enrolled in PPK (needs a PPK account in the plan). */
+  ppk: z.boolean().default(false),
+  /** b2b incomes only: the tax form and contributions. */
+  business: businessSchema.optional(),
+  /** Expenses only: a saving that goes into this account (IKE, IKZE, a broker) instead of being spent. */
+  toAccountId: id.optional(),
 });
 
 export const eventSchema = z.object({
@@ -181,6 +217,8 @@ export const assumptionsSchema = z.object({
   inflation: percent.default("3"),
   /** The account that receives the yearly surplus and covers a deficit first. */
   mainAccountId: id.optional(),
+  /** The flat rate of the generic tax profile, percent of gross income. */
+  taxRate: percent.default("0"),
 });
 
 export const HOUSEHOLD_VERSION = 1;
@@ -201,9 +239,9 @@ export const householdSchema = z.object({
   goals: z.array(goalSchema).default([]),
   fxRates: z.array(fxRateSchema).default([]),
   snapshots: z.array(snapshotSchema).default([]),
-  assumptions: assumptionsSchema.default({ inflation: "3" }),
-  /** The tax profile key and year (M3); empty = incomes are net. */
-  taxProfile: z.string().max(40).optional(),
+  assumptions: assumptionsSchema.default({ inflation: "3", taxRate: "0" }),
+  /** How gross incomes are taxed; empty or "none" = incomes are entered net. */
+  taxProfile: z.enum(TAX_PROFILES).optional(),
 });
 
 export type Person = z.infer<typeof personSchema>;
@@ -211,6 +249,7 @@ export type Account = z.infer<typeof accountSchema>;
 export type Loan = z.infer<typeof loanSchema>;
 export type Liability = z.infer<typeof liabilitySchema>;
 export type Flow = z.infer<typeof flowSchema>;
+export type Business = z.infer<typeof businessSchema>;
 export type OneOffEvent = z.infer<typeof eventSchema>;
 export type Goal = z.infer<typeof goalSchema>;
 export type Snapshot = z.infer<typeof snapshotSchema>;
