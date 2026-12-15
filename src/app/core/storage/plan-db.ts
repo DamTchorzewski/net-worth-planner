@@ -1,5 +1,4 @@
 import { Injectable } from "@angular/core";
-import Dexie, { type Table } from "dexie";
 
 /** One stored plan: the household JSON as saved, migrated on read. */
 export interface StoredPlan {
@@ -13,39 +12,65 @@ export interface StoredPlan {
   updatedAt: number;
 }
 
+const DB_NAME = "wealthlab";
+const STORE = "plans";
 /**
- * The browser database (IndexedDB through Dexie). Its schema version changes with a Dexie upgrade
- * step; the household format inside `data` is versioned separately and migrated by the engine.
+ * IndexedDB version 10: the database was created by Dexie (its `version(1)` is IndexedDB version 10),
+ * so plans saved before 1.0 open without an upgrade. The household format inside `data` is versioned
+ * separately and migrated by the engine.
  */
-export class WealthLabDb extends Dexie {
-  plans!: Table<StoredPlan, string>;
+const DB_VERSION = 10;
 
-  constructor(name = "wealthlab") {
-    super(name);
-    this.version(1).stores({ plans: "id, updatedAt" });
-  }
+/** A request as a promise. */
+function done<T>(request: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("IndexedDB request failed"));
+  });
 }
 
-/** Reads and writes plans; nothing here talks to a network. */
+/**
+ * Reads and writes plans in the browser's IndexedDB (one object store, plain API, no library on the
+ * first load); nothing here talks to a network.
+ */
 @Injectable({ providedIn: "root" })
 export class PlanDb {
-  private db: WealthLabDb | null = null;
+  private db: Promise<IDBDatabase> | null = null;
 
-  private open(): WealthLabDb {
-    this.db ??= new WealthLabDb();
+  private open(): Promise<IDBDatabase> {
+    this.db ??= new Promise((resolve, reject) => {
+      if (typeof indexedDB === "undefined") {
+        reject(new Error("IndexedDB is not available in this browser."));
+        return;
+      }
+      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(STORE)) {
+          db.createObjectStore(STORE, { keyPath: "id" }).createIndex("updatedAt", "updatedAt");
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error ?? new Error("IndexedDB could not be opened"));
+      request.onblocked = () => reject(new Error("IndexedDB is blocked by another tab."));
+    });
     return this.db;
   }
 
-  get(id: string): Promise<StoredPlan | undefined> {
-    return this.open().plans.get(id);
+  private async store(mode: IDBTransactionMode): Promise<IDBObjectStore> {
+    return (await this.open()).transaction(STORE, mode).objectStore(STORE);
+  }
+
+  async get(id: string): Promise<StoredPlan | undefined> {
+    return (await done((await this.store("readonly")).get(id))) as StoredPlan | undefined;
   }
 
   async put(plan: StoredPlan): Promise<void> {
-    await this.open().plans.put(plan);
+    await done((await this.store("readwrite")).put(plan));
   }
 
   /** Deletes every plan this browser holds (Settings → Delete all data). */
   async clear(): Promise<void> {
-    await this.open().plans.clear();
+    await done((await this.store("readwrite")).clear());
   }
 }

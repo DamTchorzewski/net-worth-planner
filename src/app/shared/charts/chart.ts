@@ -10,16 +10,22 @@ import { NgxEchartsDirective } from "ngx-echarts";
   selector: "wl-chart",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgxEchartsDirective],
+  // The chart library loads when the browser is idle, after the page's text has painted; the
+  // placeholder keeps the same box and label, so nothing moves and the label is there from the start.
   template: `
-    <div
-      echarts
-      role="img"
-      [attr.aria-label]="label()"
-      [options]="options()"
-      [initOpts]="{ renderer: 'svg' }"
-      [style.height]="height()"
-      class="w-full"
-    ></div>
+    @defer (on idle) {
+      <div
+        echarts
+        role="img"
+        [attr.aria-label]="label()"
+        [options]="options()"
+        [initOpts]="{ renderer: 'svg' }"
+        [style.height]="height()"
+        class="w-full"
+      ></div>
+    } @placeholder {
+      <div role="img" [attr.aria-label]="label()" [style.height]="height()" class="w-full"></div>
+    }
   `,
   host: { class: "block" },
 })
