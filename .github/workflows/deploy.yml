@@ -6,11 +6,14 @@
 #   - manual run       → the same as the branch it is run from.
 # No scheduled build: the weekly health check lives in weekly.yml.
 #
-# Environment "production" (main only):
-#   FIREBASE_SERVICE_ACCOUNT  secret    JSON key of a service account with "Firebase Hosting Admin"
-#   FIREBASE_PROJECT          variable  Firebase project id
-# Repository variable:
-#   SITE_URL                  optional, defaults to https://wealthlab.damreboot.pl
+# Environment "production" (Settings → Environments, Deployment branches: main only), used by the deploy job.
+# Keyless: Workload Identity Federation, no JSON key (the organisation policy blocks key creation). None is a secret.
+#   variable   FIREBASE_PROJECT                Firebase project ID (console → Project settings)
+#   variable   GCP_SERVICE_ACCOUNT             github-deploy@<project>.iam.gserviceaccount.com (Firebase Hosting Admin)
+#   variable   GCP_WORKLOAD_IDENTITY_PROVIDER  projects/<number>/locations/global/workloadIdentityPools/github/
+#                                              providers/github-provider
+#   variable   SITE_URL                        optional, defaults to https://wealthlab.damreboot.pl
+# All three GCP values are printed by reops/.scratch/firebase-keyless-setup.sh (run once in Cloud Shell).
 # Standard: reops/standards/workflows.md and firebase-hosting.md (global, outside this repo)
 
 name: Build & Deploy
@@ -76,6 +79,10 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      # the OIDC token that google-github-actions/auth trades for short-lived Google credentials
+      id-token: write
     environment:
       name: production
       url: ${{ vars.SITE_URL || 'https://wealthlab.damreboot.pl' }}
@@ -95,10 +102,16 @@ jobs:
           name: site-${{ github.run_id }}
           path: dist/wealthlab/browser
 
+      # Writes GOOGLE_APPLICATION_CREDENTIALS (short-lived, keyless); firebase-tools reads it.
+      - id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
       # Deploys the downloaded build, then runs scripts/health-check.mjs against the live site.
       - name: Upload to Firebase Hosting and check the live site
         env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           FIREBASE_PROJECT: ${{ vars.FIREBASE_PROJECT }}
           SITE_URL: ${{ vars.SITE_URL || 'https://wealthlab.damreboot.pl' }}
         run: pnpm deploy:firebase --skip-build

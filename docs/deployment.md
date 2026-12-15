@@ -21,13 +21,16 @@ cached for a year; every path rewritten to `index.html`.
 
 ## Variables
 
-| Name                       | Kind     | Where                                  | Required         | Empty means                      |
-| -------------------------- | -------- | -------------------------------------- | ---------------- | -------------------------------- |
-| `FIREBASE_SERVICE_ACCOUNT` | secret   | environment `production`               | for CI deploy    | the deploy fails visibly         |
-| `FIREBASE_PROJECT`         | variable | environment `production`, `.env.local` | yes for a deploy | the script stops with the name   |
-| `SITE_URL`                 | variable | repository                             | no               | `https://wealthlab.damreboot.pl` |
+| Name                             | Kind     | Where                                  | Required         | Empty means                      |
+| -------------------------------- | -------- | -------------------------------------- | ---------------- | -------------------------------- |
+| `FIREBASE_PROJECT`               | variable | environment `production`, `.env.local` | yes for a deploy | the script stops with the name   |
+| `GCP_SERVICE_ACCOUNT`            | variable | environment `production`               | for CI deploy    | the auth step fails visibly      |
+| `GCP_WORKLOAD_IDENTITY_PROVIDER` | variable | environment `production`               | for CI deploy    | the auth step fails visibly      |
+| `SITE_URL`                       | variable | environment `production`               | no               | `https://wealthlab.damreboot.pl` |
 
-The app itself reads no variable at run time. The names are in `.env.example`.
+CI signs in without a key: Workload Identity Federation (`google-github-actions/auth`, `id-token: write`
+on the upload job only) gives firebase-tools short-lived credentials through `GOOGLE_APPLICATION_CREDENTIALS`.
+None of the values is a secret. The app itself reads no variable at run time. The names are in `.env.example`.
 
 ## Commands
 
@@ -55,6 +58,9 @@ Firebase console → Hosting → release history → roll back (instant, no rebu
 
 1. Firebase console → Add project (Analytics off) → Hosting → Get started.
 2. Add custom domain `wealthlab.damreboot.pl`; add the DNS records at the DNS host of `damreboot.pl`.
-3. Google Cloud → IAM → Service accounts → new account with **Firebase Hosting Admin** → JSON key.
-4. GitHub → Settings → Environments → `production`: `FIREBASE_SERVICE_ACCOUNT`, `FIREBASE_PROJECT`.
+3. Keyless sign-in for GitHub (the organisation blocks service account keys): run
+   `reops/.scratch/firebase-keyless-setup.sh` once in Cloud Shell; it creates the `github-deploy` account with
+   **Firebase Hosting Admin** and the `github` pool with an OIDC provider limited to this repository.
+4. GitHub → Settings → Environments → `production`: variables `FIREBASE_PROJECT`, `GCP_SERVICE_ACCOUNT`,
+   `GCP_WORKLOAD_IDENTITY_PROVIDER`, `SITE_URL`.
 5. First deploy by hand: `pnpm deploy:firebase <project-id>`.
