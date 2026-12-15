@@ -1,7 +1,7 @@
 // Runs after `ng build`:
 //   1. fails the build when the output grows past the size budget (standards: performance.md). Firebase
 //      Spark allows 10 GB of storage and 360 MB of transfer a day; a planner with no media stays far below 5 MB;
-//   2. checks that every inline script of index.html is allowed by its SHA-256 hash in the CSP;
+//   2. checks that every inline script of every prerendered page is allowed by its SHA-256 hash in the CSP;
 //   3. writes serve.json next to the build with the same headers and rewrite as firebase.json, so the e2e
 //      tests (`pnpm preview`) run under the real Content-Security-Policy and catch a violation before a deploy.
 import { createHash } from "node:crypto";
@@ -29,21 +29,46 @@ const { hosting } = JSON.parse(readFileSync("firebase.json", "utf8"));
 const global = hosting.headers.find((h) => h.source === "**").headers;
 
 const csp = global.find((h) => h.key === "Content-Security-Policy").value;
-const html = readFileSync(path.join(OUT, "index.html"), "utf8");
-for (const [, body] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
-  const hash = `'sha256-${createHash("sha256").update(body).digest("base64")}'`;
-  if (!csp.includes(hash)) {
-    console.error(`- CSP: an inline script of index.html needs ${hash} in firebase.json`);
-    process.exit(1);
+// Every page is prerendered: each HTML file may only carry scripts the CSP allows (JSON state is data).
+const pages = (dir) =>
+  readdirSync(dir).flatMap((name) => {
+    const file = path.join(dir, name);
+    if (statSync(file).isDirectory()) return pages(file);
+    return name.endsWith(".html") ? [file] : [];
+  });
+const htmlFiles = pages(OUT);
+for (const file of htmlFiles) {
+  const html = readFileSync(file, "utf8");
+  for (const [, attrs, body] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
+    if (/\bsrc=|type="application\/json"/.test(attrs)) continue;
+    const hash = `'sha256-${createHash("sha256").update(body).digest("base64")}'`;
+    if (!csp.includes(hash)) {
+      console.error(
+        `- CSP: an inline script of ${path.relative(OUT, file)} needs ${hash} in firebase.json`,
+      );
+      process.exit(1);
+    }
   }
 }
-console.log("- CSP: inline scripts match their hashes");
+console.log(`- CSP: the inline scripts of ${htmlFiles.length} pages match their hashes`);
 writeFileSync(
   path.join(OUT, "serve.json"),
   JSON.stringify(
     {
       cleanUrls: true,
-      rewrites: [{ source: "**", destination: "/index.html" }],
+      // Firebase serves an existing file before any rewrite. `serve` rewrites first and then applies the
+      // remaining rules to the result, so every prerendered page gets its own rule and the fallback
+      // skips paths that already end in index.html.
+      rewrites: [
+        ...htmlFiles
+          .map((file) => path.relative(OUT, file).split(path.sep).join("/"))
+          .filter((page) => page.endsWith("index.html"))
+          .map((page) => ({
+            source: `/${page.slice(0, -"index.html".length)}`.replace(/(.)\/$/, "$1"),
+            destination: `/${page}`,
+          })),
+        ...hosting.rewrites.map((r) => ({ ...r, source: "**/!(index.html)" })),
+      ],
       // `upgrade-insecure-requests` would send the local http server to https.
       headers: [
         {

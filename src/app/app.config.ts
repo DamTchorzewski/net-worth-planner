@@ -11,6 +11,7 @@ import {
   withInMemoryScrolling,
   withViewTransitions,
 } from "@angular/router";
+import { provideClientHydration, withNoIncrementalHydration } from "@angular/platform-browser";
 import { provideServiceWorker } from "@angular/service-worker";
 import { provideEchartsCore } from "ngx-echarts";
 import { routes } from "./app.routes";
@@ -22,6 +23,8 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
     provideI18n(),
+    // The prerendered HTML is reused, not drawn again (no incremental hydration: its event replay needs inline scripts).
+    provideClientHydration(withNoIncrementalHydration()),
     provideRouter(
       routes,
       withComponentInputBinding(),

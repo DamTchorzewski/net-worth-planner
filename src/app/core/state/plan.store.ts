@@ -1,4 +1,5 @@
-import { computed, effect, inject, untracked } from "@angular/core";
+import { isPlatformBrowser } from "@angular/common";
+import { computed, effect, inject, PLATFORM_ID, untracked } from "@angular/core";
 import {
   type Account,
   type Household,
@@ -360,6 +361,8 @@ export const PlanStore = signalStore(
   }),
   withHooks({
     onInit(store) {
+      // A prerendered page shows "opening your plan"; the plan lives in this browser's IndexedDB.
+      if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
       void store.load();
       // Save after every change; the write is small (one JSON row) and IndexedDB is asynchronous.
       effect(() => {
