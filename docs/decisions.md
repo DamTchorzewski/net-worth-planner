@@ -15,6 +15,7 @@ the date and the reason. A changed decision gets a new record; the old one only 
 | 0006 | [Tax rules as plugins per country and year](adr/0006-tax-plugins-per-country-and-year.md)                        | accepted |
 | 0007 | [Scenarios as overlays on the baseline](adr/0007-scenarios-as-overlays.md)                                       | accepted |
 | 0008 | [Monte Carlo on top of the deterministic plan](adr/0008-monte-carlo-model.md)                                    | accepted |
+| 0009 | [Encrypted backups and share links without a server](adr/0009-backups-and-share-links.md)                        | accepted |
 
 ## Other decisions
 

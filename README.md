@@ -84,21 +84,22 @@ Branches, pull requests and commits follow `reops/standards/git.md`; the workflo
 
 ## Documentation
 
-| File                                         | Covers                                            |
-| -------------------------------------------- | ------------------------------------------------- |
-| [DESIGN.md](DESIGN.md)                       | the visual direction, palette, type and libraries |
-| [docs/plan.md](docs/plan.md)                 | the roadmap to `v1.0.0`                           |
-| [docs/status.md](docs/status.md)             | what works and what waits, dated                  |
-| [docs/architecture.md](docs/architecture.md) | how it is built                                   |
-| [docs/decisions.md](docs/decisions.md)       | index of the ADRs and other decisions             |
-| [docs/adr/](docs/adr/)                       | architecture decision records                     |
-| [docs/engine.md](docs/engine.md)             | money, loans, projection: rules and tests         |
-| [docs/taxes.md](docs/taxes.md)               | tax profiles, Polish 2026 rules, adding a country |
-| [docs/frontend.md](docs/frontend.md)         | design direction, tokens, shell                   |
-| [docs/testing.md](docs/testing.md)           | the test suites and how to run them               |
-| [docs/deployment.md](docs/deployment.md)     | hosting, workflows, variables, releases, rollback |
-| [docs/privacy.md](docs/privacy.md)           | what is stored and what is sent                   |
-| [docs/repository.md](docs/repository.md)     | GitHub About and the owner's settings checklist   |
+| File                                           | Covers                                            |
+| ---------------------------------------------- | ------------------------------------------------- |
+| [DESIGN.md](DESIGN.md)                         | the visual direction, palette, type and libraries |
+| [docs/plan.md](docs/plan.md)                   | the roadmap to `v1.0.0`                           |
+| [docs/status.md](docs/status.md)               | what works and what waits, dated                  |
+| [docs/architecture.md](docs/architecture.md)   | how it is built                                   |
+| [docs/decisions.md](docs/decisions.md)         | index of the ADRs and other decisions             |
+| [docs/adr/](docs/adr/)                         | architecture decision records                     |
+| [docs/engine.md](docs/engine.md)               | money, loans, projection: rules and tests         |
+| [docs/taxes.md](docs/taxes.md)                 | tax profiles, Polish 2026 rules, adding a country |
+| [docs/import-export.md](docs/import-export.md) | backups, encryption, share links, bank statements |
+| [docs/frontend.md](docs/frontend.md)           | design direction, tokens, shell                   |
+| [docs/testing.md](docs/testing.md)             | the test suites and how to run them               |
+| [docs/deployment.md](docs/deployment.md)       | hosting, workflows, variables, releases, rollback |
+| [docs/privacy.md](docs/privacy.md)             | what is stored and what is sent                   |
+| [docs/repository.md](docs/repository.md)       | GitHub About and the owner's settings checklist   |
 
 ## Contributing
 
