@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/c
 import { RouterLink } from "@angular/router";
 import { Format } from "../../core/format/format";
 import { I18n } from "../../core/i18n/i18n";
-import { PlanStore } from "../../core/state/plan.store";
+import { BASELINE, type PlanPath, PlanStore } from "../../core/state/plan.store";
+import { pathsChart } from "../scenarios/paths-chart";
 import { Chart } from "../../shared/charts/chart";
 import { ChartTheme } from "../../shared/charts/chart-theme";
 import { LucidePlus } from "@lucide/angular";
@@ -53,20 +54,34 @@ import { PageHeader } from "../../shared/ui/page-header";
           }}</a>
         </section>
       } @else {
-        @if (store.projection(); as proj) {
+        @if (selProj(); as proj) {
           <div
             role="group"
             [attr.aria-label]="t().dashboard.scenarioSwitch"
             class="wl-switcher mb-6"
           >
-            <span class="wl-switcher-item is-selected" aria-current="true">
-              <span class="wl-swatch" style="--swatch: var(--wl-s1)" aria-hidden="true"></span>
-              {{ t().dashboard.baseline }}
-            </span>
-            <a class="wl-switcher-item" [routerLink]="i18n.link('/scenarios')">
-              <svg lucidePlus [size]="16" aria-hidden="true"></svg>
-              {{ t().dashboard.addPath }}
-            </a>
+            @for (path of store.paths(); track path.id) {
+              <button
+                type="button"
+                class="wl-switcher-item"
+                [class.is-selected]="path.id === store.selected()?.id"
+                [attr.aria-pressed]="path.id === store.selected()?.id"
+                (click)="store.selectPath(path.id)"
+              >
+                <span
+                  class="wl-swatch"
+                  [style.--swatch]="'var(--wl-s' + (path.slot + 1) + ')'"
+                  aria-hidden="true"
+                ></span>
+                {{ pathName(path) }}
+              </button>
+            }
+            @if (store.canFork()) {
+              <a class="wl-switcher-item" [routerLink]="i18n.link('/scenarios')">
+                <svg lucidePlus [size]="16" aria-hidden="true"></svg>
+                {{ t().dashboard.addPath }}
+              </a>
+            }
           </div>
 
           <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
@@ -260,44 +275,62 @@ import { PageHeader } from "../../shared/ui/page-header";
                 }
               </section>
             }
-
-            <section aria-labelledby="paths-title">
-              <h2 id="paths-title" class="sr-only">{{ t().dashboard.paths }}</h2>
-              <article
-                class="wl-path-card"
-                style="--path: var(--wl-s1)"
-                aria-labelledby="path-baseline"
-              >
-                <h3 id="path-baseline" class="flex items-center gap-2 font-semibold">
-                  <svg width="22" height="8" aria-hidden="true" class="shrink-0">
-                    <line
-                      x1="1"
-                      y1="4"
-                      x2="21"
-                      y2="4"
-                      stroke="var(--wl-s1)"
-                      stroke-width="3"
-                      stroke-linecap="round"
-                    />
-                  </svg>
-                  {{ t().dashboard.baseline }}
-                </h3>
-                @if (proj.years.at(-1); as last) {
-                  <p class="mt-3 text-sm text-ink-2">{{ t().dashboard.endValue(last.year) }}</p>
-                  <p class="num text-3xl font-semibold tracking-tight">
-                    {{ fmt.money(last.netWorth, undefined, { whole: true }) }}
-                  </p>
-                }
-                @if (pins().length > 0) {
-                  <ul class="mt-4 flex flex-wrap gap-2">
-                    @for (pin of pins(); track pin.label) {
-                      <li class="wl-chip">{{ pin.label }} ({{ pin.x }})</li>
-                    }
-                  </ul>
-                }
-              </article>
-            </section>
           </div>
+
+          <section aria-labelledby="paths-title" class="mt-6">
+            <h2 id="paths-title" class="sr-only">{{ t().dashboard.paths }}</h2>
+            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+              @for (path of store.paths(); track path.id) {
+                <article
+                  class="wl-path-card"
+                  [class.is-selected]="path.id === store.selected()?.id"
+                  [style.--path]="'var(--wl-s' + (path.slot + 1) + ')'"
+                  [attr.aria-labelledby]="'path-' + path.id"
+                >
+                  <h3 [id]="'path-' + path.id" class="flex items-center gap-2 font-semibold">
+                    <svg width="22" height="8" aria-hidden="true" class="shrink-0">
+                      <line
+                        x1="1"
+                        y1="4"
+                        x2="21"
+                        y2="4"
+                        [attr.stroke]="'var(--wl-s' + (path.slot + 1) + ')'"
+                        stroke-width="3"
+                        stroke-linecap="round"
+                        [attr.stroke-dasharray]="dash(path.slot)"
+                      />
+                    </svg>
+                    {{ pathName(path) }}
+                  </h3>
+                  @if (path.note) {
+                    <p class="mt-1 text-sm text-ink-2">{{ path.note }}</p>
+                  }
+                  @if (path.projection.years.at(-1); as last) {
+                    <p class="mt-3 text-sm text-ink-2">{{ t().dashboard.endValue(last.year) }}</p>
+                    <p class="num text-2xl font-semibold tracking-tight">
+                      {{ fmt.money(last.netWorth, undefined, { whole: true }) }}
+                    </p>
+                  }
+                  @if (path.comparison; as c) {
+                    <p
+                      class="num mt-1 text-sm"
+                      [class.text-positive]="c.end.difference > 0"
+                      [class.text-negative]="c.end.difference < 0"
+                    >
+                      {{ fmt.money(c.end.difference, undefined, { whole: true, signed: true }) }}
+                      {{ t().scenarios.vsBaseline }}
+                    </p>
+                  } @else if (pins().length > 0 && path.id === store.selected()?.id) {
+                    <ul class="mt-4 flex flex-wrap gap-2">
+                      @for (pin of pins(); track pin.label) {
+                        <li class="wl-chip">{{ pin.label }} ({{ pin.x }})</li>
+                      }
+                    </ul>
+                  }
+                </article>
+              }
+            </div>
+          </section>
 
           <aside class="mt-6 text-sm text-ink-2" [attr.aria-label]="t().plan.assumptions">
             <p>
@@ -322,17 +355,31 @@ export class DashboardPage {
   private readonly chartTheme = inject(ChartTheme);
   protected readonly t = this.i18n.t;
 
+  /** The highlighted path (the baseline unless the person picked another). */
+  protected readonly selProj = computed(
+    () => this.store.selected()?.projection ?? this.store.projection(),
+  );
+  protected readonly selHousehold = computed(
+    () => this.store.selected()?.household ?? this.store.household(),
+  );
+
+  protected pathName(p: PlanPath): string {
+    return p.scenario ? p.name : this.t().dashboard.baseline;
+  }
+
+  protected dash(slot: number): string | null {
+    return ["", "6 4", "2 4", "8 4 2 4"][slot] || null;
+  }
+
   protected readonly empty = computed(() => {
     const h = this.store.household();
     return !!h && h.accounts.length === 0 && h.liabilities.length === 0 && h.flows.length === 0;
   });
 
-  protected readonly inflation = computed(
-    () => this.store.household()?.assumptions.inflation ?? "0",
-  );
+  protected readonly inflation = computed(() => this.selHousehold()?.assumptions.inflation ?? "0");
 
   protected readonly milestones = computed(() => {
-    const proj = this.store.projection();
+    const proj = this.selProj();
     if (!proj) return [];
     return [10, 20]
       .map((n) => proj.years[n - 1])
@@ -347,8 +394,8 @@ export class DashboardPage {
   /** The share of this year's disposable income (after taxes and loan payments) that is kept. */
   protected readonly savingsRate = computed(() => {
     // The first full calendar year: a plan that starts in December would judge a single month.
-    const proj = this.store.projection();
-    const startsInJanuary = this.store.household()?.startDate.slice(5, 7) === "01";
+    const proj = this.selProj();
+    const startsInJanuary = this.selHousehold()?.startDate.slice(5, 7) === "01";
     const first = proj?.years[startsInJanuary ? 0 : 1] ?? proj?.years[0];
     if (!first) return null;
     const disposable = first.income.sub(first.taxes).sub(first.debtService);
@@ -359,9 +406,9 @@ export class DashboardPage {
 
   /** The first goal in the plan's currency: progress today and the first year the plan reaches it. */
   protected readonly goal = computed(() => {
-    const h = this.store.household();
+    const h = this.selHousehold();
     const nw = this.store.netWorth();
-    const proj = this.store.projection();
+    const proj = this.selProj();
     const g = h?.goals.find((x) => x.currency === h.baseCurrency);
     if (!g || !nw || !proj) return null;
     const target = Number(g.target);
@@ -378,8 +425,8 @@ export class DashboardPage {
 
   /** Milestones pinned on the baseline: one-off events inside the plan and the goal reached. */
   protected readonly pins = computed<ChartPin[]>(() => {
-    const h = this.store.household();
-    const proj = this.store.projection();
+    const h = this.selHousehold();
+    const proj = this.selProj();
     if (!h || !proj) return [];
     const years = new Set(proj.years.map((y) => y.year));
     const pins: ChartPin[] = [...h.events]
@@ -393,15 +440,15 @@ export class DashboardPage {
 
   /** The first full calendar year, as on the cash flow page. */
   protected readonly flowYear = computed(() => {
-    const proj = this.store.projection();
+    const proj = this.selProj();
     if (!proj || proj.years.length === 0) return null;
-    const startsInJanuary = this.store.household()?.startDate.slice(5, 7) === "01";
+    const startsInJanuary = this.selHousehold()?.startDate.slice(5, 7) === "01";
     return proj.years[startsInJanuary ? 0 : 1] ?? proj.years[0]!;
   });
 
   protected readonly sankey = computed(() => {
     const y = this.flowYear();
-    const h = this.store.household();
+    const h = this.selHousehold();
     if (!y || !h) return { nodes: [], links: [], rows: [] };
     const c = this.t().cashflow;
     return yearSankey(
@@ -426,7 +473,7 @@ export class DashboardPage {
   });
 
   protected readonly chartLabel = computed(() => {
-    const proj = this.store.projection();
+    const proj = this.selProj();
     if (!proj || proj.years.length === 0) return "";
     const first = proj.years[0]!;
     const last = proj.years.at(-1)!;
@@ -438,11 +485,35 @@ export class DashboardPage {
   });
 
   protected readonly chart = computed(() => {
-    const proj = this.store.projection();
+    const proj = this.selProj();
     const p = this.chartTheme.palette();
     const cur = this.store.currency();
     if (!proj) return {};
-    const goal = this.store.household()?.goals.find((g) => g.currency === cur);
+    const goal = this.selHousehold()?.goals.find((g) => g.currency === cur);
+    const format = {
+      axis: (v: number) => this.fmt.compactMoney(v, cur),
+      value: (v: number) => this.fmt.money(v, cur, { whole: true }),
+    };
+    if (this.store.paths().length > 1) {
+      return pathsChart(
+        this.store.paths(),
+        this.store.selected()?.id ?? BASELINE,
+        p,
+        (x) => this.pathName(x),
+        format,
+        {
+          pins: this.pins(),
+          ...(goal
+            ? {
+                markLine: {
+                  value: Number(goal.target),
+                  label: `${this.t().dashboard.goal}: ${goal.name}`,
+                },
+              }
+            : {}),
+        },
+      );
+    }
     return lineChart(
       p,
       proj.years.map((y) => y.year),
