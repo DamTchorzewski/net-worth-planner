@@ -73,6 +73,8 @@ export interface ProjectionYear {
   debts: Record<string, string>;
   /** What each flow paid this year, by flow id, in the base currency (unrounded decimal strings). */
   flows: Record<string, string>;
+  /** Paid into each account this year (savings flows, plugin deposits such as PPK), by account id. */
+  deposits: Record<string, string>;
   /** The gross incomes and savings handed to the tax plugin (for the Taxes page). */
   taxInput: YearIncome;
   /** True when the liquid assets did not cover the year's deficit. */
@@ -85,6 +87,10 @@ export interface Projection {
   years: ProjectionYear[];
   /** The first year whose deficit the liquid assets could not cover, or null. */
   firstShortfallYear: number | null;
+  /** The account that receives the yearly surplus (and the uncovered deficit). */
+  mainAccountId: string | undefined;
+  /** Balances on the start date in the base currency, by account id. */
+  startBalances: Record<string, string>;
 }
 
 /**
@@ -119,6 +125,7 @@ export function project(household: Household, options: ProjectionOptions = {}): 
     household.accounts.map((a) => [a.id, toBase(dec(a.balance), a.currency)]),
   );
   const accountById = new Map(household.accounts.map((a) => [a.id, a]));
+  const startBalances = Object.fromEntries([...balances].map(([k, v]) => [k, v.toString()]));
   const mainId = pickMainAccount(household.accounts, household.assumptions.mainAccountId);
 
   // Each schedule is summed by calendar year once, not scanned again for every projected year.
@@ -293,16 +300,29 @@ export function project(household: Household, options: ProjectionOptions = {}): 
       accounts,
       debts,
       flows: flowAmounts,
+      deposits: Object.fromEntries([...deposits].map(([k, v]) => [k, v.toString()])),
       taxInput,
       shortfall,
     });
   }
 
-  return { currency: base, startYear, years, firstShortfallYear };
+  return {
+    currency: base,
+    startYear,
+    years,
+    firstShortfallYear,
+    mainAccountId: mainId,
+    startBalances,
+  };
 }
 
 /** Deposits and bonds whose interest is taxed every year; funds and shares are taxed when sold. */
-const INTEREST_KINDS: readonly Account["kind"][] = ["cash", "savings", "bond", "treasury-bond"];
+export const INTEREST_KINDS: readonly Account["kind"][] = [
+  "cash",
+  "savings",
+  "bond",
+  "treasury-bond",
+];
 
 function contributionsTotal(list: YearIncome["contributions"]): Decimal {
   return list.reduce((sum, c) => sum.add(c.amount), ZERO);
@@ -399,7 +419,8 @@ function pickMainAccount(accounts: readonly Account[], preferred?: string): stri
   );
 }
 
-function liquidAccounts(accounts: readonly Account[], mainId?: string): Account[] {
+/** Liquid accounts in the order a deficit draws on them: the main account first. */
+export function liquidAccounts(accounts: readonly Account[], mainId?: string): Account[] {
   const rank = (a: Account) => {
     const r = LIQUID_ORDER.indexOf(a.kind);
     return r < 0 ? Number.POSITIVE_INFINITY : r;
