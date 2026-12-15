@@ -1,6 +1,6 @@
 <a
   href="#main"
-  class="sr-only z-50 rounded-control bg-accent px-4 py-2 font-semibold text-accent-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+  class="sr-only z-50 rounded-control bg-accent-fill px-4 py-2 font-semibold text-accent-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
   >{{ t().shell.skipLink }}</a
 >
 
@@ -9,12 +9,12 @@
     @for (item of nav; track item.path) {
       <a
         [routerLink]="i18n.link(item.path)"
-        routerLinkActive="bg-accent-soft text-ink font-semibold"
+        routerLinkActive="wl-nav-active"
         #rla="routerLinkActive"
         [routerLinkActiveOptions]="{ exact: item.path === '/' }"
         [attr.aria-current]="rla.isActive ? 'page' : null"
         (click)="inDialog && closeMenu()"
-        class="flex min-h-10 items-center gap-3 rounded-control px-3 text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
+        class="relative flex min-h-10 items-center gap-3 rounded-control px-3 text-ink-2 transition-colors duration-200 hover:bg-surface-2 hover:text-ink"
       >
         <svg [lucideIcon]="item.icon" [size]="18" [strokeWidth]="1.75"></svg>
         <span>{{ t().nav[item.label] }}</span>
@@ -34,7 +34,7 @@
         @for (option of themes; track option.value) {
           <label
             [title]="themeLabel(option.value)"
-            class="flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[0.375rem] px-2 has-checked:bg-accent has-checked:text-accent-ink has-focus-visible:outline-2 has-focus-visible:outline-focus"
+            class="flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[0.375rem] px-2 has-checked:bg-accent-fill has-checked:text-accent-ink has-focus-visible:outline-2 has-focus-visible:outline-focus"
           >
             <input
               type="radio"
@@ -70,7 +70,7 @@
   >
     <a
       [routerLink]="i18n.link('/')"
-      class="flex items-center gap-2.5 px-2 font-display text-xl font-semibold tracking-tight"
+      class="flex items-center gap-2.5 px-2 text-xl font-semibold tracking-tight"
     >
       <wl-logo />
       {{ t().meta.appName }}
@@ -129,6 +129,10 @@
   </dialog>
 
   <div class="flex min-w-0 flex-col">
+    <!-- The plan (engine, schema, storage) loads after the first paint, outside the first bundle. -->
+    @defer (on idle) {
+      <wl-plan-summary />
+    }
     <main
       id="main"
       tabindex="-1"
