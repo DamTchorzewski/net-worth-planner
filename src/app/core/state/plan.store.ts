@@ -55,7 +55,7 @@ export interface PlanPath {
   scenario: Scenario | null;
 }
 
-function runProjection(h: Household): Projection {
+export function runProjection(h: Household): Projection {
   const plugin = taxPluginFor(h);
   return project(
     h,

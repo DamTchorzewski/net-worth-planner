@@ -13,7 +13,11 @@ export function pathsChart(
   palette: ChartPalette,
   label: (p: PlanPath) => string,
   format: { axis: (v: number) => string; value: (v: number) => string },
-  extra: { pins?: readonly ChartPin[]; markLine?: { value: number; label: string } } = {},
+  extra: {
+    pins?: readonly ChartPin[];
+    markLine?: { value: number; label: string };
+    band?: { name: string; low: readonly number[]; high: readonly number[] };
+  } = {},
 ): EChartsCoreOption {
   const base = paths[0];
   if (!base) return {};
@@ -37,6 +41,7 @@ export function pathsChart(
     {
       pins: extra.pins,
       ...(extra.markLine ? { markLine: { ...extra.markLine, color: palette.ink2 } } : {}),
+      ...(extra.band ? { band: { ...extra.band, color: series[0]?.color ?? palette.accent } } : {}),
     },
   );
 }

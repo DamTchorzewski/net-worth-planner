@@ -6,7 +6,13 @@ import { BASELINE, type PlanPath, PlanStore } from "../../core/state/plan.store"
 import { pathsChart } from "../scenarios/paths-chart";
 import { Chart } from "../../shared/charts/chart";
 import { ChartTheme } from "../../shared/charts/chart-theme";
-import { LucidePlus } from "@lucide/angular";
+import {
+  LucideOctagonAlert,
+  LucidePlus,
+  LucideShieldCheck,
+  LucideTriangleAlert,
+} from "@lucide/angular";
+import { Simulation } from "../../core/simulation/simulation";
 import { type ChartPin, lineChart, sankeyChart } from "../../shared/charts/options";
 import { Ring } from "../../shared/ui/ring";
 import { yearSankey } from "../cashflow/year-sankey";
@@ -16,7 +22,16 @@ import { PageHeader } from "../../shared/ui/page-header";
 @Component({
   selector: "wl-dashboard-page",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeader, Chart, RouterLink, Ring, LucidePlus],
+  imports: [
+    PageHeader,
+    Chart,
+    RouterLink,
+    Ring,
+    LucidePlus,
+    LucideShieldCheck,
+    LucideTriangleAlert,
+    LucideOctagonAlert,
+  ],
   template: `
     <wl-page-header [title]="t().pages.dashboard.title" [lead]="t().pages.dashboard.lead" />
 
@@ -158,22 +173,41 @@ import { PageHeader } from "../../shared/ui/page-header";
             </section>
 
             <aside aria-labelledby="goal-title" class="wl-panel flex flex-col gap-5 p-5">
-              <h2 id="goal-title" class="text-lg font-semibold">{{ t().dashboard.goalTitle }}</h2>
-              @if (goal(); as g) {
+              <h2 id="goal-title" class="text-lg font-semibold">{{ t().dashboard.mcTitle }}</h2>
+              @if (mc(); as m) {
                 <wl-ring
-                  [progress]="g.progress"
-                  [value]="fmt.percent(g.progress * 100, 0)"
-                  [caption]="g.name"
-                  [label]="t().dashboard.goalRing(fmt.percent(g.progress * 100, 0), g.name)"
+                  [progress]="m.chance"
+                  [value]="fmt.percent(m.chance * 100, 0)"
+                  [caption]="m.goalName ?? t().dashboard.mcLasts"
+                  [label]="
+                    m.goalName
+                      ? t().dashboard.mcRingGoal(
+                          fmt.percent(m.chance * 100, 0),
+                          m.goalName,
+                          m.goalYear!
+                        )
+                      : t().dashboard.mcRingLasts(fmt.percent(m.chance * 100, 0))
+                  "
                 />
-                <p class="-mt-2 text-center text-sm text-ink-2">
+              } @else {
+                <div
+                  class="grid size-44 place-items-center self-center rounded-full border-[9px] border-line"
+                >
+                  <p role="status" class="max-w-28 text-center text-xs text-ink-2">
+                    {{ t().dashboard.mcPending }}
+                  </p>
+                </div>
+              }
+              @if (goal(); as g) {
+                <p class="-mt-2 text-center text-sm text-ink-2" data-testid="goal-progress">
+                  {{ t().dashboard.goalRing(fmt.percent(g.progress * 100, 0), g.name) }}:
                   {{ fmt.money(g.target, g.currency, { whole: true }) }} ·
                   {{
                     g.reached ? t().dashboard.goalReached(g.reached) : t().dashboard.goalNotReached
                   }}
                 </p>
               } @else {
-                <p class="text-sm text-ink-2">{{ t().dashboard.noGoal }}</p>
+                <p class="-mt-2 text-center text-sm text-ink-2">{{ t().dashboard.noGoal }}</p>
               }
 
               <div>
@@ -213,12 +247,65 @@ import { PageHeader } from "../../shared/ui/page-header";
                       </dd>
                     </div>
                   }
+                  @if (mc(); as m) {
+                    @if (m.goalName) {
+                      <div class="flex items-baseline justify-between gap-3 py-2">
+                        <dt class="text-ink-2">{{ t().dashboard.mcLasts }}</dt>
+                        <dd class="num font-semibold">{{ fmt.percent(m.success * 100, 0) }}</dd>
+                      </div>
+                    }
+                    <div class="flex items-baseline justify-between gap-3 py-2">
+                      <dt class="text-ink-2">{{ t().dashboard.mcMedian(m.endYear) }}</dt>
+                      <dd class="num font-semibold">
+                        {{ fmt.money(m.endMedian, undefined, { whole: true }) }}
+                      </dd>
+                    </div>
+                    <div class="flex items-baseline justify-between gap-3 py-2">
+                      <dt class="text-ink-2">{{ t().dashboard.mcWorst10 }}</dt>
+                      <dd class="num font-semibold" [class.text-negative]="m.endP10 < 0">
+                        {{ fmt.money(m.endP10, undefined, { whole: true }) }}
+                      </dd>
+                    </div>
+                  }
                 </dl>
               </div>
 
               <div class="mt-auto border-t border-line pt-4">
                 <h3 class="font-semibold">{{ t().dashboard.stressTitle }}</h3>
-                <p class="mt-1 text-sm text-ink-2">{{ t().dashboard.stressBody }}</p>
+                @if (stress(); as list) {
+                  <ul class="mt-2 divide-y divide-line text-sm" data-testid="stress-verdicts">
+                    @for (r of list; track r.id) {
+                      <li class="flex items-center justify-between gap-3 py-2">
+                        <span>{{ t().simulation.stress[r.id].name }}</span>
+                        <span
+                          class="flex shrink-0 items-center gap-1.5 font-semibold"
+                          [class.text-positive]="r.verdict === 'safe'"
+                          [class.text-warning]="r.verdict === 'caution'"
+                          [class.text-negative]="r.verdict === 'at-risk'"
+                          [title]="t().simulation.stressHolds(fmt.percent(r.success * 100, 0))"
+                        >
+                          @switch (r.verdict) {
+                            @case ("safe") {
+                              <svg lucideShieldCheck [size]="16" aria-hidden="true"></svg>
+                            }
+                            @case ("caution") {
+                              <svg lucideTriangleAlert [size]="16" aria-hidden="true"></svg>
+                            }
+                            @default {
+                              <svg lucideOctagonAlert [size]="16" aria-hidden="true"></svg>
+                            }
+                          }
+                          {{ t().simulation.verdicts[r.verdict] }}
+                          <span class="num font-normal text-ink-2">{{
+                            fmt.percent(r.success * 100, 0)
+                          }}</span>
+                        </span>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="mt-1 text-sm text-ink-2">{{ t().dashboard.stressBody }}</p>
+                }
                 <a
                   class="wl-button wl-button-hero mt-4 w-full justify-center"
                   [routerLink]="i18n.link('/simulation')"
@@ -353,7 +440,30 @@ export class DashboardPage {
   protected readonly i18n = inject(I18n);
   protected readonly fmt = inject(Format);
   private readonly chartTheme = inject(ChartTheme);
+  private readonly sim = inject(Simulation);
   protected readonly t = this.i18n.t;
+
+  /** The quick Monte Carlo run of the highlighted path, once it has finished. */
+  protected readonly mc = computed(() => {
+    const r = this.sim.current();
+    if (!r) return null;
+    const s = r.summary;
+    const h = this.selHousehold();
+    const g = h?.goals.find((x) => x.currency === h.baseCurrency);
+    const goalOn = s.goal !== null && !!g;
+    return {
+      chance: goalOn ? s.goal! : s.success,
+      success: s.success,
+      goalName: goalOn ? g.name : null,
+      goalYear: goalOn ? Number(g.date.slice(0, 4)) : null,
+      endYear: s.years.at(-1) ?? 0,
+      endMedian: s.endMedian,
+      endP10: s.endP10,
+      bands: s.bands,
+    };
+  });
+
+  protected readonly stress = computed(() => this.sim.current()?.stress ?? null);
 
   /** The highlighted path (the baseline unless the person picked another). */
   protected readonly selProj = computed(
@@ -490,6 +600,10 @@ export class DashboardPage {
     const cur = this.store.currency();
     if (!proj) return {};
     const goal = this.selHousehold()?.goals.find((g) => g.currency === cur);
+    const m = this.mc();
+    const band = m
+      ? { name: this.t().dashboard.mcBand, low: m.bands.p10, high: m.bands.p90 }
+      : null;
     const format = {
       axis: (v: number) => this.fmt.compactMoney(v, cur),
       value: (v: number) => this.fmt.money(v, cur, { whole: true }),
@@ -511,6 +625,7 @@ export class DashboardPage {
                 },
               }
             : {}),
+          ...(band ? { band } : {}),
         },
       );
     }
@@ -548,6 +663,7 @@ export class DashboardPage {
               },
             }
           : {}),
+        ...(band ? { band: { ...band, color: p.scenarios[0] } } : {}),
       },
     );
   });
