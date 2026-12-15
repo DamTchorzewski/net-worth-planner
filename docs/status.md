@@ -1,6 +1,6 @@
 # Status
 
-What works, what waits and what is missing in WealthLab, as of **2026-12-14**. The plan is
+What works, what waits and what is missing in WealthLab, as of **2026-12-15**. The plan is
 [plan.md](plan.md); each milestone lands as one pull request into `develop`.
 
 ## Milestones
@@ -9,8 +9,8 @@ What works, what waits and what is missing in WealthLab, as of **2026-12-14**. T
 | --- | --------------------- | ----------- | ------------------------------------------------------------------------ |
 | M0  | `chore/bootstrap`     | merged (#1) | workspace, CI, community files, docs, ADR 0001–0005, tokens, shell, i18n |
 | M1  | `feat/engine-core`    | merged (#2) | Money, FX, household schema, loans, projection                           |
-| M2  | `feat/net-worth`      | in review   | persistence, overview, net worth, loans, settings, NBP opt-in            |
-| M3  | `feat/cashflow-taxes` | not started |                                                                          |
+| M2  | `feat/net-worth`      | merged (#3) | persistence, overview, net worth, loans, settings, NBP opt-in            |
+| M3  | `feat/cashflow-taxes` | in review   | flows, events, savings contributions, Sankey, Polish 2026 taxes, generic |
 | M4  | `feat/multiverse`     | not started |                                                                          |
 | M5  | `feat/monte-carlo`    | not started |                                                                          |
 | M6  | `feat/import-export`  | not started |                                                                          |
@@ -30,8 +30,10 @@ What works, what waits and what is missing in WealthLab, as of **2026-12-14**. T
   household (names in the visitor's language), which can be kept or swapped for an empty plan.
 - Overview, Net worth (assets, liabilities, allocation, snapshots, exchange rates, NBP opt-in), Loans
   (schedule by year, overpayment simulator: shorter term vs lower instalment, saved to the plan) and
-  Settings (assumptions, data reset and deletion). Cash flow, taxes, scenarios, the stress test and
-  import/export are still placeholders.
+  Settings (assumptions, data reset and deletion).
+- Cash flow (Sankey of the year, incomes, expenses, contributions to IKE/IKZE/savings, one-off events)
+  and Taxes (none, Polish 2026 rules per person with PPK, IKZE and Belka, or a generic rate; rules and
+  sources shown, [taxes.md](taxes.md)). Scenarios, the stress test and import/export are placeholders.
 
 ## Waits for the owner
 
