@@ -1,20 +1,21 @@
 # Status
 
-What works, what waits and what is missing in WealthLab, as of **2026-12-15**. The plan is
+What works, what waits and what is missing in WealthLab, as of **2026-12-16**. The plan is
 [plan.md](plan.md); each milestone lands as one pull request into `develop`.
 
 ## Milestones
 
-| #   | Branch                | State       | Notes                                                                    |
-| --- | --------------------- | ----------- | ------------------------------------------------------------------------ |
-| M0  | `chore/bootstrap`     | merged (#1) | workspace, CI, community files, docs, ADR 0001–0005, tokens, shell, i18n |
-| M1  | `feat/engine-core`    | merged (#2) | Money, FX, household schema, loans, projection                           |
-| M2  | `feat/net-worth`      | merged (#3) | persistence, overview, net worth, loans, settings, NBP opt-in            |
-| M3  | `feat/cashflow-taxes` | merged (#4) | flows, events, savings contributions, Sankey, Polish 2026 taxes, generic |
-| M4  | `feat/multiverse`     | merged (#6) | paths as overlays, overlay chart, difference table, path editor          |
-| M5  | `feat/monte-carlo`    | merged (#7) | seeded worker Monte Carlo, fan chart, chance of success, stress verdicts |
-| M6  | `feat/import-export`  | merged (#8) | backups, encrypted backups, share links, bank statements                 |
-| M7  | `chore/launch`        | in review   | PWA, prerendering, first-load budget, keyless deploy, README, launch     |
+| #   | Branch                   | State        | Notes                                                                    |
+| --- | ------------------------ | ------------ | ------------------------------------------------------------------------ |
+| M0  | `chore/bootstrap`        | merged (#1)  | workspace, CI, community files, docs, ADR 0001–0005, tokens, shell, i18n |
+| M1  | `feat/engine-core`       | merged (#2)  | Money, FX, household schema, loans, projection                           |
+| M2  | `feat/net-worth`         | merged (#3)  | persistence, overview, net worth, loans, settings, NBP opt-in            |
+| M3  | `feat/cashflow-taxes`    | merged (#4)  | flows, events, savings contributions, Sankey, Polish 2026 taxes, generic |
+| M4  | `feat/multiverse`        | merged (#6)  | paths as overlays, overlay chart, difference table, path editor          |
+| M5  | `feat/monte-carlo`       | merged (#7)  | seeded worker Monte Carlo, fan chart, chance of success, stress verdicts |
+| M6  | `feat/import-export`     | merged (#8)  | backups, encrypted backups, share links, bank statements                 |
+| M7  | `chore/launch`           | merged (#9)  | PWA, prerendering, first-load budget, keyless deploy, README, launch     |
+| —   | `perf/mobile-lighthouse` | merged (#10) | first paint before the app, stress tests in a worker, shared caches      |
 
 ## Works
 
@@ -52,8 +53,8 @@ What works, what waits and what is missing in WealthLab, as of **2026-12-15**. T
 
 ## Waits for the owner
 
-- The word for the release: merging the release pull request `develop` → `main` makes the first deploy to
-  [wealthlab.damreboot.pl](https://wealthlab.damreboot.pl) (the `production` environment and DNS are ready).
+- The release: the owner gave the word on 2026-12-16; merging the release pull request `develop` → `main`
+  deploys [wealthlab.damreboot.pl](https://wealthlab.damreboot.pl) and the tag `v1.0.0` publishes the release.
 - GitHub settings from [repository.md](repository.md#owner-checklist), the social preview upload and the switch
   to public.
 
@@ -63,6 +64,7 @@ What works, what waits and what is missing in WealthLab, as of **2026-12-15**. T
   Net worth and 88–93 on the overview, Scenarios and the stress test, against the 95 of `performance.md`
   (FCP and LCP 0.8 s on every page, the other categories 100; [testing.md](testing.md#lighthouse)). The rest is
   the decimal projection of four paths on the main thread; moving projections into a worker would close it.
+  The owner accepted these numbers for `v1.0.0` (2026-12-16).
 
 ## Launch checklist
 
@@ -72,10 +74,11 @@ From `open-source.md`; ticked when true.
 - [ ] README with the hero GIF, badges and a working live demo (README done; the demo goes up with the release)
 - [x] `docs/`: architecture, key ADRs, configuration, deployment, privacy, status
 - [x] community files and issue forms in `.github/`
-- [ ] labels created (owner)
-- [ ] social preview (`docs/images/social-preview.png` ready), About, Discussions on, Wiki off (owner)
-- [ ] security: Private vulnerability reporting, CodeQL, Dependabot, secret scanning (owner);
-      `pnpm audit --prod` clean (2026-12-15)
-- [ ] release zip with checksums
-- [ ] `gitleaks detect` over the history before the switch to public
+- [x] labels created (owner, 2026-12-15)
+- [ ] social preview upload (`docs/images/social-preview.png` ready) and Discussions on (owner, at the switch);
+      About and Wiki off done (2026-12-15)
+- [ ] security: Dependabot alerts and security updates on (2026-12-15), `pnpm audit --prod` clean (2026-12-16);
+      Private vulnerability reporting, CodeQL and secret scanning wait for the switch to public (owner)
+- [x] release zip with checksums (`release.yml`, proven with `v1.0.0-rc.1`)
+- [x] `gitleaks detect` over the history: 89 commits, no leaks (2026-12-16); run again just before the switch
 - [ ] the owner switches the repository to Public and adds it to the profile README
