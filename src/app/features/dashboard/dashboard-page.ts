@@ -22,6 +22,26 @@ import { PageHeader } from "../../shared/ui/page-header";
   template: `
     <wl-page-header [title]="t().pages.dashboard.title" [lead]="t().pages.dashboard.lead" />
 
+    <!-- Prerendered for a first visit (the sample plan); hidden before the first paint for people
+         with their own plan (the wl-own-plan class from index.html), removed once the plan is read. -->
+    @if (showBanner()) {
+      <section
+        aria-labelledby="sample-title"
+        class="wl-sample-banner mb-8 rounded-panel border border-accent bg-accent-soft p-5"
+      >
+        <h2 id="sample-title" class="text-lg font-semibold">{{ t().plan.sampleTitle }}</h2>
+        <p class="mt-1 max-w-3xl">{{ t().plan.sampleBody }}</p>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <button type="button" class="wl-button" (click)="startEmpty()">
+            {{ t().plan.startEmpty }}
+          </button>
+          <button type="button" class="wl-button-quiet" (click)="store.keepSample()">
+            {{ t().plan.keepSample }}
+          </button>
+        </div>
+      </section>
+    }
+
     @if (store.status() === "error") {
       <p role="alert" class="wl-panel border-negative p-5 text-negative">
         {{ t().plan.loadError }} {{ store.error() }}
@@ -29,24 +49,6 @@ import { PageHeader } from "../../shared/ui/page-header";
     } @else if (!store.household()) {
       <p role="status" class="text-ink-2">{{ t().plan.loading }}</p>
     } @else {
-      @if (store.sample()) {
-        <section
-          aria-labelledby="sample-title"
-          class="mb-8 rounded-panel border border-accent bg-accent-soft p-5"
-        >
-          <h2 id="sample-title" class="text-lg font-semibold">{{ t().plan.sampleTitle }}</h2>
-          <p class="mt-1 max-w-3xl">{{ t().plan.sampleBody }}</p>
-          <div class="mt-4 flex flex-wrap gap-2">
-            <button type="button" class="wl-button" (click)="startEmpty()">
-              {{ t().plan.startEmpty }}
-            </button>
-            <button type="button" class="wl-button-quiet" (click)="store.keepSample()">
-              {{ t().plan.keepSample }}
-            </button>
-          </div>
-        </section>
-      }
-
       @if (empty()) {
         <section class="wl-panel p-8 text-center" aria-labelledby="empty-title">
           <h2 id="empty-title" class="text-2xl font-semibold">{{ t().dashboard.emptyTitle }}</h2>
@@ -468,6 +470,10 @@ export class DashboardPage {
   protected dash(slot: number): string | null {
     return ["", "6 4", "2 4", "8 4 2 4"][slot] || null;
   }
+
+  protected readonly showBanner = computed(() =>
+    this.store.status() === "error" ? false : this.store.household() ? this.store.sample() : true,
+  );
 
   protected readonly empty = computed(() => {
     const h = this.store.household();
