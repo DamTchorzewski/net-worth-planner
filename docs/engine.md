@@ -61,6 +61,15 @@ The `tax` hook receives the year's gross incomes by flow (with their active mont
 and returns the tax total, what is withheld from pay (PPK) and deposits into accounts. The plugins
 (none, Polish, generic flat rate) and the Polish rules are described in [taxes.md](taxes.md).
 
+## Scenarios (`engine/model/scenario.ts`)
+
+A path stores only what differs from the baseline ([ADR 0007](adr/0007-scenarios-as-overlays.md)):
+items added or replaced by id, ids removed, assumption overrides. `applyScenario` builds the household
+the path sees (references to removed accounts are cleared); `scenarioUpsert`, `scenarioRemove` and
+`scenarioRevert` edit a path; `comparePaths` gives the net worth difference after 5, 10 and 20 years,
+at the end of the plan, and every year the lead changes (`crossings`). The sample household has three
+paths: overpaying the mortgage, investing 3 000 more a month, and the 12 % lump sum with a sabbatical.
+
 ## Tests
 
 `pnpm test:engine` (watch) or `pnpm test`. Each module has worked examples whose numbers come from
