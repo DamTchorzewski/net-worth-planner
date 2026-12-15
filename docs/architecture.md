@@ -56,6 +56,12 @@ from another origin. `tests/e2e/offline.spec.ts` reloads the app with the networ
 
 ## First load
 
+Every page in both languages is prerendered at build time (`@angular/ssr`, `outputMode: "static"`,
+`src/main.server.ts`): the HTML already holds the page's text, and Angular hydrates it in the browser. The plan
+is not in that HTML: it lives in this browser's IndexedDB, so a prerendered page says "opening your plan" until
+the store has read it. Nothing runs on a server at run time; unknown paths get `index.csr.html`, which the
+service worker also uses offline.
+
 The first bundle holds Angular, the router and the shell (about 340 kB raw, 88 kB transferred); the
 messages of one language, each page, the engine with its schema and storage, and ECharts are chunks loaded
 when needed. Icons are plain `lucide` data drawn by one `svg[wlIcon]` directive. The four projections of

@@ -8,7 +8,8 @@ How WealthLab is built, released and hosted. Standards: `reops/standards/workflo
 The live demo is `https://wealthlab.damreboot.pl` on Firebase Hosting (Spark plan). It serves
 `dist/wealthlab/browser` with the headers in `firebase.json`: CSP (`connect-src 'self'` plus the opt-in
 NBP API), `nosniff`, referrer policy, framing, `Permissions-Policy`, COOP; HTML `no-cache`, hashed bundles
-cached for a year; every path rewritten to `index.html`.
+cached for a year; every page is a prerendered file (`en/loans/index.html`), any other path is rewritten to
+`index.csr.html`, the app without prerendered content.
 
 ## Workflows
 

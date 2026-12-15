@@ -13,8 +13,8 @@ What works, what waits and what is missing in WealthLab, as of **2026-12-15**. T
 | M3  | `feat/cashflow-taxes` | merged (#4) | flows, events, savings contributions, Sankey, Polish 2026 taxes, generic |
 | M4  | `feat/multiverse`     | merged (#6) | paths as overlays, overlay chart, difference table, path editor          |
 | M5  | `feat/monte-carlo`    | merged (#7) | seeded worker Monte Carlo, fan chart, chance of success, stress verdicts |
-| M6  | `feat/import-export`  | in review   | backups, encrypted backups, share links, bank statements                 |
-| M7  | `chore/launch`        | not started |                                                                          |
+| M6  | `feat/import-export`  | merged (#8) | backups, encrypted backups, share links, bank statements                 |
+| M7  | `chore/launch`        | in review   | PWA, prerendering, first-load budget, keyless deploy, README, launch     |
 
 ## Works
 
@@ -22,7 +22,7 @@ What works, what waits and what is missing in WealthLab, as of **2026-12-15**. T
   shell and every page; the overview follows the concept (switcher, pins, goal ring, Sankey, path card).
 
 - Angular 22.3 zoneless shell: sidebar (dialog on phones), skip link, Polish at `/`, English at `/en`,
-  theme system/light/dark without a flash, placeholder pages for every section.
+  theme system/light/dark without a flash.
 - `pnpm check` (format, lint, three typechecks, engine and app tests) and `pnpm test:e2e` (smoke, axe in
   both themes, no foreign requests, reduced motion, shell flows) under the production CSP.
 - Workflows: CI, Build & Deploy, Weekly, Release.
@@ -45,26 +45,36 @@ What works, what waits and what is missing in WealthLab, as of **2026-12-15**. T
   verdicts; the overview shows the P10–P90 band, the chance ring and the verdicts.
 - Import & export: JSON and encrypted backups (Argon2id + AES-GCM), the projection as CSV, share links
   in the URL fragment, CSV/OFX bank statements summarised into monthly flows
-  ([import-export.md](import-export.md)).
+  ([import-export.md](import-export.md)); a share link can hide names and scale the amounts.
+- Launch: an installable app that works offline after the first visit, every page prerendered and hydrated,
+  a first load of 88 kB transferred, the README with a hero GIF of a real session, screenshots of every
+  page in both themes, the social preview, keyless deploys (Workload Identity Federation).
 
 ## Waits for the owner
 
-- Firebase project, the `wealthlab.damreboot.pl` DNS record, the `production` environment
-  ([deployment.md](deployment.md#first-deploy-owner)).
-- GitHub settings from [repository.md](repository.md#owner-checklist).
+- The word for the release: merging the release pull request `develop` → `main` makes the first deploy to
+  [wealthlab.damreboot.pl](https://wealthlab.damreboot.pl) (the `production` environment and DNS are ready).
+- GitHub settings from [repository.md](repository.md#owner-checklist), the social preview upload and the switch
+  to public.
+
+## Known gaps
+
+- Lighthouse mobile Performance is 69–87 against the 95 of `performance.md` (desktop 99–100, the other
+  categories 100; [testing.md](testing.md#lighthouse)). What would close it: keep the engine chunk (schema,
+  storage, decimal) off the first load of pages that show the plan only after it is read, and subset Inter.
 
 ## Launch checklist
 
 From `open-source.md`; ticked when true.
 
 - [ ] `v1.0.0` released through `release.yml`; CI green on `main`; no open `blocker` bug
-- [ ] README with the hero GIF, badges and a working live demo
-- [ ] `docs/`: architecture, key ADRs, configuration, deployment, privacy, status
+- [ ] README with the hero GIF, badges and a working live demo (README done; the demo goes up with the release)
+- [x] `docs/`: architecture, key ADRs, configuration, deployment, privacy, status
 - [x] community files and issue forms in `.github/`
 - [ ] labels created (owner)
-- [ ] social preview, About, Discussions on, Wiki off (owner)
+- [ ] social preview (`docs/images/social-preview.png` ready), About, Discussions on, Wiki off (owner)
 - [ ] security: Private vulnerability reporting, CodeQL, Dependabot, secret scanning (owner);
-      `pnpm audit --prod` clean
+      `pnpm audit --prod` clean (2026-12-15)
 - [ ] release zip with checksums
 - [ ] `gitleaks detect` over the history before the switch to public
 - [ ] the owner switches the repository to Public and adds it to the profile README
