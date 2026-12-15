@@ -59,9 +59,10 @@ What works, what waits and what is missing in WealthLab, as of **2026-12-15**. T
 
 ## Known gaps
 
-- Lighthouse mobile Performance is 69–87 against the 95 of `performance.md` (desktop 99–100, the other
-  categories 100; [testing.md](testing.md#lighthouse)). What would close it: keep the engine chunk (schema,
-  storage, decimal) off the first load of pages that show the plan only after it is read, and subset Inter.
+- Lighthouse mobile Performance is 94–99 on Loans, Taxes, Cash flow, Import & export and Settings, 91–93 on
+  Net worth and 88–93 on the overview, Scenarios and the stress test, against the 95 of `performance.md`
+  (FCP and LCP 0.8 s on every page, the other categories 100; [testing.md](testing.md#lighthouse)). The rest is
+  the decimal projection of four paths on the main thread; moving projections into a worker would close it.
 
 ## Launch checklist
 
