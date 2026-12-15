@@ -1,6 +1,9 @@
 import { Injectable } from "@angular/core";
 import {
+  type Household,
   type ReturnModel,
+  runStressTests,
+  type StressResult,
   type SimChunk,
   type SimInput,
   type SimSummary,
@@ -33,6 +36,42 @@ export class MonteCarlo {
 
   /** How many workers a run uses: the cores minus one for the page, at most four. */
   readonly size = Math.max(1, Math.min(4, (globalThis.navigator?.hardwareConcurrency ?? 2) - 1));
+
+  private stressWorker: Worker | null = null;
+  private readonly stressPending = new Map<
+    number,
+    { resolve: (r: StressResult[]) => void; reject: (e: Error) => void }
+  >();
+
+  /** The stress tests of a household, run in their own worker (projections included). */
+  stress(household: Household, settings: RunSettings): Promise<StressResult[]> {
+    if (typeof Worker === "undefined") return Promise.resolve(runStressTests(household, settings));
+    if (!this.stressWorker) {
+      const worker = new Worker(new URL("./stress.worker", import.meta.url), { type: "module" });
+      worker.addEventListener(
+        "message",
+        (e: MessageEvent<{ id: number; stress?: StressResult[]; error?: string }>) => {
+          const job = this.stressPending.get(e.data.id);
+          if (!job) return;
+          this.stressPending.delete(e.data.id);
+          if (e.data.stress) job.resolve(e.data.stress);
+          else job.reject(new Error(e.data.error ?? "Stress test failed"));
+        },
+      );
+      worker.addEventListener("error", (e) => {
+        for (const [id, job] of this.stressPending) {
+          job.reject(new Error(e.message || "Stress test worker failed"));
+          this.stressPending.delete(id);
+        }
+      });
+      this.stressWorker = worker;
+    }
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      this.stressPending.set(id, { resolve, reject });
+      this.stressWorker!.postMessage({ id, household, settings });
+    });
+  }
 
   async run(input: SimInput, settings: RunSettings): Promise<SimSummary> {
     const parts = slices(settings.paths, this.size);

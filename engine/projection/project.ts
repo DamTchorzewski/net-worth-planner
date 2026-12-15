@@ -134,7 +134,7 @@ export function project(household: Household, options: ProjectionOptions = {}): 
     if (l.loan) {
       schedules.set(
         l.id,
-        loanYears(amortise({ ...l.loan, currency: l.currency }), l.loan.principal, startDate),
+        cachedLoanYears({ ...l.loan, currency: l.currency }, l.loan.principal, startDate),
       );
     }
   }
@@ -380,6 +380,26 @@ interface LoanYears {
 }
 
 /** A schedule summed by calendar year in one pass. */
+/**
+ * Loan schedules by their terms and the plan's start: scenario paths and stress tests usually share
+ * the same loans, and a 30-year schedule is hundreds of decimal rows. Entries are immutable.
+ */
+const loanCache = new Map<string, LoanYears>();
+function cachedLoanYears(
+  params: Parameters<typeof amortise>[0],
+  principal: string,
+  startDate: string,
+): LoanYears {
+  const key = JSON.stringify([params, startDate]);
+  let hit = loanCache.get(key);
+  if (!hit) {
+    hit = loanYears(amortise(params), principal, startDate);
+    if (loanCache.size >= 64) loanCache.delete(loanCache.keys().next().value!);
+    loanCache.set(key, hit);
+  }
+  return hit;
+}
+
 function loanYears(schedule: Schedule, principal: string, startDate: string): LoanYears {
   const byYear: LoanYears["byYear"] = new Map();
   let firstYear = Infinity;
