@@ -8,6 +8,7 @@ import {
   TitleStrategy,
   withComponentInputBinding,
   withInMemoryScrolling,
+  withViewTransitions,
 } from "@angular/router";
 import { provideEchartsCore } from "ngx-echarts";
 import { routes } from "./app.routes";
@@ -21,6 +22,7 @@ export const appConfig: ApplicationConfig = {
       routes,
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: "enabled", anchorScrolling: "enabled" }),
+      withViewTransitions({ skipInitialTransition: true }),
     ),
     { provide: TitleStrategy, useClass: PageTitleStrategy },
     // ECharts loads on the first chart, not with the app (docs/frontend.md, Charts).
