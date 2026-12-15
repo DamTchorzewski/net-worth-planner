@@ -40,16 +40,20 @@ violation shows as a console error and fails the smoke test.
 
 ## Lighthouse
 
-Before a release that changes layout, fonts or scripts: `pnpm build && pnpm preview`, then Lighthouse (default
-throttling) on the overview and the stress test. Last run, 2026-12-15, on a local preview:
+Before a release that changes layout, fonts or scripts: `pnpm build && pnpm preview`, then Lighthouse 13 (mobile,
+default throttling) on every page; run each page at least twice, since the simulated phone multiplies the
+machine's own timings and one run can be off by ten points. Last run, 2026-12-16, two runs per page on a local
+preview (Accessibility, Best Practices and SEO 100 on every page; FCP and LCP 0.8–0.9 s; CLS 0–0.02):
 
-| Page                    | Device  | Performance | Accessibility, Best Practices, SEO | FCP / LCP             | TBT        | CLS |
-| ----------------------- | ------- | ----------- | ---------------------------------- | --------------------- | ---------- | --- |
-| `/`, `/en`              | desktop | 99          | 100                                | 0.7 s / 0.8 s         | 0 ms       | 0   |
-| `/en/simulation`        | desktop | 100         | 100                                | 0.6 s / 0.6 s         | 0 ms       | 0   |
-| `/en`, `/en/simulation` | mobile  | 69–87       | 100                                | 2.5–3.1 s / 2.9–3.9 s | 230–480 ms | 0   |
+| Page (Polish, English)                  | Mobile Performance | TBT        |
+| --------------------------------------- | ------------------ | ---------- |
+| Loans, Taxes, Import & export, Settings | 94–99              | 110–260 ms |
+| Cash flow                               | 94–98              | 160–310 ms |
+| Net worth                               | 91–93              | 230–470 ms |
+| Overview, Scenarios, Stress test        | 88–93              | 270–450 ms |
 
-Measured first paint on the same runs is about 0.35 s: the mobile numbers are Lighthouse's simulation of a slow
-phone and network over about 330 kB of scripts and fonts the page asks for early (Angular, the engine with its
-schema and storage, Inter). The spread comes from the machine's load. Mobile stays below the 95 of
-`performance.md`; what would close the gap is in [status.md](status.md#known-gaps).
+First paint and LCP no longer wait for the app: every page is prerendered and the app starts after the first
+paint (`public/boot.js`); the sample banner is prerendered and hidden before the first paint for people with
+their own plan. The rest is main-thread work after the start: the overview, Scenarios and the stress test
+project four paths with decimal arithmetic (about 150 ms on a desktop, four times that on Lighthouse's phone).
+What would close the gap is in [status.md](status.md#known-gaps).
