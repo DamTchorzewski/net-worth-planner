@@ -55,6 +55,7 @@
     "decimal.js": "^10.6.0",
     "dexie": "^4.4.7",
     "echarts": "^6.1.0",
+    "hash-wasm": "4.13.0",
     "ngx-echarts": "^22.0.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",

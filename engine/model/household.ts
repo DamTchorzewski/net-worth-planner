@@ -134,6 +134,7 @@ export const EXPENSE_CATEGORIES = [
   "saving",
   "other",
 ] as const;
+export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 
 /** The tax profiles a plan can use: incomes entered net, Polish rules, or one flat rate. */
 export const TAX_PROFILES = ["none", "pl", "generic"] as const;
