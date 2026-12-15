@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { CURRENCY_CODES, type CurrencyCode } from "../money/currency";
 
 // Zod probes `new Function` to compile faster parsers; the CSP forbids eval, so it stays interpreted.

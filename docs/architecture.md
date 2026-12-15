@@ -25,7 +25,8 @@ engine/          framework-free TypeScript, no Angular, no DOM (eslint enforces 
   montecarlo/    seeded PRNG, return models, Cholesky correlation, statistics on Float64Array
   workers/       Comlink entry points for the simulation pool
 tests/e2e/       Playwright: smoke, a11y, privacy (no foreign requests), main flows
-scripts/         postbuild (size budget, serve.json), deploy to Firebase, health check, release package
+scripts/         postbuild (size budget, CSP hash check, serve.json), deploy to Firebase, health check,
+                 release package, icons, README screenshots and hero GIF
 ```
 
 ## Rules
@@ -44,3 +45,18 @@ scripts/         postbuild (size budget, serve.json), deploy to Firebase, health
 `pnpm build` runs `ng build` (hashed bundles, no critical-CSS inlining because of the CSP) and
 `scripts/postbuild.mjs` (size budget 5 MB, `serve.json` for the local preview). Firebase Hosting serves
 `dist/wealthlab/browser` with the headers of `firebase.json`; see [deployment.md](deployment.md).
+
+## Offline and install (PWA)
+
+The Angular service worker (`ngsw-config.json`) prefetches every hashed file of the build after the first
+visit, so the app opens and works with no network; a new deploy is picked up on the next visit. The web
+manifest and the icons in `public/icons/` (made by `scripts/icons.mjs` from `public/icon.svg`) let the
+browser install it as an app. The worker caches only the app's own files, never the plan or a response
+from another origin. `tests/e2e/offline.spec.ts` reloads the app with the network cut.
+
+## First load
+
+The first bundle holds Angular, the router and the shell (about 340 kB raw, 88 kB transferred); the
+messages of one language, each page, the engine with its schema and storage, and ECharts are chunks loaded
+when needed. Icons are plain `lucide` data drawn by one `svg[wlIcon]` directive. The four projections of
+the overview run as separate tasks before the first render that needs them, so the page stays responsive.
