@@ -1,6 +1,6 @@
 {
   "name": "net-worth-planner",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Privacy-first financial simulator & net worth planner. Compare parallel life scenarios and run Monte Carlo stress tests locally.",
   "author": "DamReboot IT Damian Chabracki",
   "license": "MIT",

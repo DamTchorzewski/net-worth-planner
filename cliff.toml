@@ -30,6 +30,9 @@ split_commits = false
 protect_breaking_commits = true
 filter_commits = false
 tag_pattern = "v[0-9].*"
+# Pre-releases (v1.0.0-rc.1) fold into the release that follows, so its notes list everything since
+# the previous release.
+ignore_tags = "-rc"
 sort_commits = "oldest"
 commit_parsers = [
   { message = "^.*!:", group = "<!-- 0 -->Breaking" },
