@@ -25,6 +25,14 @@ const NAMES = {
     nextCar: "Next car",
     renovation: "Renovation",
     financialIndependence: "Financial independence",
+    pathOverpay: "Overpay the mortgage",
+    pathOverpayNote: "1 500 a month on top of the instalment, for a shorter term.",
+    pathInvest: "Invest 3 000 more",
+    pathInvestNote: "3 000 a month into ETFs, holidays cut to 8 000 a year.",
+    etfSaving: "Monthly ETF purchase",
+    pathB2b: "Lump sum and a sabbatical",
+    pathB2bNote: "Piotr moves to the 12% lump sum and takes a year off in three years.",
+    sabbatical: "Sabbatical",
   },
   pl: {
     household: "Anna i Piotr",
@@ -49,6 +57,14 @@ const NAMES = {
     nextCar: "Kolejny samochód",
     renovation: "Remont",
     financialIndependence: "Niezależność finansowa",
+    pathOverpay: "Nadpłata hipoteki",
+    pathOverpayNote: "1 500 zł miesięcznie ponad ratę, na skrócenie okresu.",
+    pathInvest: "Inwestuj 3 000 więcej",
+    pathInvestNote: "3 000 zł miesięcznie w ETF, wakacje ograniczone do 8 000 zł rocznie.",
+    etfSaving: "Comiesięczny zakup ETF",
+    pathB2b: "Ryczałt i rok przerwy",
+    pathB2bNote: "Piotr przechodzi na ryczałt 12% i za trzy lata robi rok przerwy.",
+    sabbatical: "Rok przerwy",
   },
 } as const;
 
@@ -67,6 +83,44 @@ export function sampleHousehold(
   const n = NAMES[language];
   const { y } = parseIsoDate(today);
   const start = toIso(y, parseIsoDate(today).m, 1);
+  const mortgage = {
+    id: "mortgage",
+    name: n.mortgage,
+    kind: "mortgage" as const,
+    currency: "PLN" as const,
+    securedBy: "flat",
+    loan: {
+      principal: "520000",
+      annualRate: "6.9",
+      months: 300,
+      type: "equal" as const,
+      startDate: addMonths(start, -42),
+      interest: "actual/365" as const,
+    },
+  };
+  const piotrPay = {
+    id: "piotr-pay",
+    name: n.piotrInvoices,
+    kind: "income" as const,
+    category: "b2b",
+    gross: true,
+    business: { form: "linear" as const, zus: "full" as const, costShare: "5" },
+    amount: "14500",
+    currency: "PLN" as const,
+    every: "month" as const,
+    growth: "fixed" as const,
+    growthRate: "3.5",
+    ownerId: "piotr",
+  };
+  const holidays = {
+    id: "holidays",
+    name: n.holidays,
+    kind: "expense" as const,
+    category: "leisure",
+    amount: "14000",
+    currency: "PLN" as const,
+    every: "year" as const,
+  };
   return parseHousehold({
     version: HOUSEHOLD_VERSION,
     id,
@@ -159,21 +213,7 @@ export function sampleHousehold(
       },
     ],
     liabilities: [
-      {
-        id: "mortgage",
-        name: n.mortgage,
-        kind: "mortgage",
-        currency: "PLN",
-        securedBy: "flat",
-        loan: {
-          principal: "520000",
-          annualRate: "6.9",
-          months: 300,
-          type: "equal",
-          startDate: addMonths(start, -42),
-          interest: "actual/365",
-        },
-      },
+      mortgage,
       {
         id: "car",
         name: n.carLoan,
@@ -203,20 +243,7 @@ export function sampleHousehold(
         growthRate: "4",
         ownerId: "anna",
       },
-      {
-        id: "piotr-pay",
-        name: n.piotrInvoices,
-        kind: "income",
-        category: "b2b",
-        gross: true,
-        business: { form: "linear", zus: "full", costShare: "5" },
-        amount: "14500",
-        currency: "PLN",
-        every: "month",
-        growth: "fixed",
-        growthRate: "3.5",
-        ownerId: "piotr",
-      },
+      piotrPay,
       {
         id: "ike-in",
         name: n.ikeSaving,
@@ -267,15 +294,7 @@ export function sampleHousehold(
         currency: "PLN",
         every: "month",
       },
-      {
-        id: "holidays",
-        name: n.holidays,
-        kind: "expense",
-        category: "leisure",
-        amount: "14000",
-        currency: "PLN",
-        every: "year",
-      },
+      holidays,
       {
         id: "insurance",
         name: n.insurance,
@@ -318,5 +337,60 @@ export function sampleHousehold(
     snapshots: [],
     assumptions: { inflation: "3", mainAccountId: "ror" },
     taxProfile: "pl",
+    scenarios: [
+      {
+        id: "overpay",
+        name: n.pathOverpay,
+        note: n.pathOverpayNote,
+        upserts: {
+          liabilities: [
+            {
+              ...mortgage,
+              loan: {
+                ...mortgage.loan,
+                recurringOverpayment: { amount: "1500", fromMonth: 43, mode: "shorter" },
+              },
+            },
+          ],
+        },
+      },
+      {
+        id: "invest",
+        name: n.pathInvest,
+        note: n.pathInvestNote,
+        upserts: {
+          flows: [
+            {
+              id: "etf-in",
+              name: n.etfSaving,
+              kind: "expense",
+              category: "saving",
+              amount: "3000",
+              currency: "PLN",
+              every: "month",
+              toAccountId: "etf",
+            },
+            { ...holidays, amount: "8000" },
+          ],
+        },
+      },
+      {
+        id: "b2b",
+        name: n.pathB2b,
+        note: n.pathB2bNote,
+        upserts: {
+          flows: [{ ...piotrPay, business: { form: "lump", lumpRate: "12", zus: "full" } }],
+          events: [
+            {
+              id: "sabbatical",
+              name: n.sabbatical,
+              date: toIso(y + 3, 1, 1),
+              amount: "-90000",
+              currency: "PLN",
+            },
+          ],
+        },
+      },
+    ],
   });
 }
