@@ -24,4 +24,12 @@ servers.
 The Content-Security-Policy blocks any other destination, and the end-to-end tests fail if the app
 requests another origin.
 
+## Files and links
+
+Import & export reads files in the browser and saves files as downloads; bank statements are
+summarised and dropped, not stored. An encrypted backup can only be opened with its password. A share
+link holds the plan after `#`, which browsers never send to a server, but anyone who has the link can
+read the plan ([import-export.md](import-export.md)). The end-to-end tests check that exporting,
+importing, sharing and reading a statement send no request.
+
 Settings → **Delete all data** removes the plan from IndexedDB and resets the NBP preference.

@@ -83,6 +83,14 @@ Tests: normal and t draws have the expected moments, the correlation factorises,
 reproduces the projection, slices give identical results in any order, percentiles are ordered,
 a plan that overspends fails, 10 000 paths × 50 years with fat tails run in under 3 s on one thread.
 
+## Import and export (`engine/io/`)
+
+`planToJson`/`planFromJson` (the backup format, errors with a reason), `encryptPlan`/`decryptPlan`
+(Argon2id + AES-GCM, not exported from `engine/index.ts` so hash-wasm loads only when used),
+`shareFragment`/`planFromFragment` (deflate + base64url) and the statement readers
+(`statementFromCsv`, `statementFromOfx`, `summarizeStatement`, `categorize`). See
+[import-export.md](import-export.md) and [ADR 0009](adr/0009-backups-and-share-links.md).
+
 ## Tests
 
 `pnpm test:engine` (watch) or `pnpm test`. Each module has worked examples whose numbers come from
