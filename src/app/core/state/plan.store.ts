@@ -311,6 +311,19 @@ export const PlanStore = signalStore(
           ),
         }));
       },
+      /** Replaces the plan with an imported or shared one (validated by the engine first). */
+      replace(household: Household): void {
+        patchState(store, {
+          household: parseHousehold({ ...household, id: PLAN_ID }),
+          saving: true,
+          sample: false,
+          selectedPath: BASELINE,
+        });
+      },
+      /** Adds flows (from a bank statement) to the baseline. */
+      addFlows(flows: readonly Flow[]): void {
+        set((h) => ({ ...h, flows: [...h.flows, ...flows] }));
+      },
       /** Starts over with an empty plan or the sample household. */
       reset(kind: "empty" | "sample"): void {
         const today = clock.today();
