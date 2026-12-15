@@ -45,7 +45,7 @@ export class TextField {
   readonly label = input.required<string>();
   readonly value = model<string>("");
   readonly name = input<string>();
-  readonly type = input<"text" | "date" | "number" | "month">("text");
+  readonly type = input<"text" | "date" | "number" | "month" | "password">("text");
   readonly inputmode = input<"decimal" | "numeric" | "text" | null>(null);
   readonly autocomplete = input<string>("off");
   readonly min = input<string | number | null>(null);

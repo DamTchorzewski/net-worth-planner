@@ -41,7 +41,11 @@ const pages: Routes = [
     loadComponent: () =>
       import("./features/simulation/simulation-page").then((m) => m.SimulationPage),
   },
-  { path: "data", data: { page: "data" }, loadComponent: placeholder },
+  {
+    path: "data",
+    data: { page: "data" },
+    loadComponent: () => import("./features/data/data-page").then((m) => m.DataPage),
+  },
   {
     path: "settings",
     data: { page: "settings" },
@@ -53,10 +57,6 @@ const pages: Routes = [
     loadComponent: () => import("./features/not-found/not-found-page").then((m) => m.NotFoundPage),
   },
 ];
-
-function placeholder() {
-  return import("./features/placeholder/placeholder-page").then((m) => m.PlaceholderPage);
-}
 
 export const routes: Routes = [
   { path: "en", children: pages },
