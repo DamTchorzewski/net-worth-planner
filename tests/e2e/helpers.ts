@@ -42,7 +42,11 @@ export function trackForeignRequests(page: Page, origin: string) {
   return foreign;
 }
 
-/** Waits until Angular has rendered the page's heading. */
+/**
+ * Waits until the app has hydrated the prerendered page and settled: before that the page shows
+ * but does not react yet (the app starts after the first paint, public/boot.js).
+ */
 export async function ready(page: Page) {
+  await page.locator('html[data-app="ready"]').waitFor({ state: "attached" });
   await page.locator("main h1").first().waitFor();
 }

@@ -7,13 +7,12 @@ import {
   migrateHousehold,
   netWorthOn,
   parseHousehold,
-  project,
+  projectWithTaxes,
   sampleHousehold,
   emptyHousehold,
   type Flow,
   type OneOffEvent,
   type Snapshot,
-  taxPluginFor,
   applyScenario,
   comparePaths,
   forkScenario,
@@ -56,14 +55,21 @@ export interface PlanPath {
   scenario: Scenario | null;
 }
 
+/**
+ * Remembers whether this browser holds its own plan or the sample (`wl-plan` in localStorage), so the
+ * next visit hides the prerendered sample banner before the first paint (src/index.html).
+ */
+function rememberPlanKind(sample: boolean | null): void {
+  try {
+    if (sample === null) globalThis.localStorage?.removeItem("wl-plan");
+    else globalThis.localStorage?.setItem("wl-plan", sample ? "sample" : "own");
+  } catch {
+    // Storage may be blocked; the banner then shows until the plan is read.
+  }
+}
+
 export function runProjection(h: Household): Projection {
-  const plugin = taxPluginFor(h);
-  return project(
-    h,
-    plugin
-      ? { tax: (income) => plugin.incomeTax(income, h), capitalGainsRate: plugin.capitalGainsRate }
-      : {},
-  );
+  return projectWithTaxes(h);
 }
 
 /**
@@ -88,8 +94,19 @@ const yieldToMain = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
  * Runs the baseline and every path once, each in its own task, before the plan is shown: the first
  * render then reads them from the cache instead of computing four projections in one long task.
  */
-async function warmProjections(h: Household): Promise<void> {
-  for (const variant of [{ ...h, scenarios: [] }, ...h.scenarios.map((s) => applyScenario(h, s))]) {
+/** The pages that show every path: the overview, Scenarios and the stress test, in both languages. */
+const PATH_PAGES = /^\/(en\/?)?(scenarios\/?|simulation\/?)?$/;
+
+/**
+ * Projects the baseline, and the paths when `paths` is set, one per task (yielding first), so no
+ * single task holds the page for long. Results land in the shared cache.
+ */
+async function warmProjections(h: Household, paths: boolean): Promise<void> {
+  const variants = [
+    { ...h, scenarios: [] },
+    ...(paths ? h.scenarios.map((s) => applyScenario(h, s)) : []),
+  ];
+  for (const variant of variants) {
     await yieldToMain();
     cachedProjection(variant);
   }
@@ -139,44 +156,54 @@ export const PlanStore = signalStore(
     };
   }),
   withComputed((store) => {
+    /** One path: the baseline (index -1) or a scenario applied to it, projected through the cache. */
+    const pathAt = (h: Household, baseline: Projection, index: number): PlanPath => {
+      if (index < 0) {
+        return {
+          id: BASELINE,
+          name: "",
+          note: "",
+          slot: 0,
+          household: { ...h, scenarios: [] },
+          projection: baseline,
+          comparison: null,
+          scenario: null,
+        };
+      }
+      const s = h.scenarios[index]!;
+      const applied = applyScenario(h, s);
+      const projection = cachedProjection(applied);
+      return {
+        id: s.id,
+        name: s.name,
+        note: s.note,
+        slot: index + 1,
+        household: applied,
+        projection,
+        comparison: comparePaths(baseline, projection),
+        scenario: s,
+      };
+    };
     const paths = computed<PlanPath[]>(() => {
       const h = store.household();
       const baseline = store.projection();
       if (!h || !baseline) return [];
-      const first: PlanPath = {
-        id: BASELINE,
-        name: "",
-        note: "",
-        slot: 0,
-        household: { ...h, scenarios: [] },
-        projection: baseline,
-        comparison: null,
-        scenario: null,
-      };
-      return [
-        first,
-        ...h.scenarios.map((s, i) => {
-          const applied = applyScenario(h, s);
-          const projection = cachedProjection(applied);
-          return {
-            id: s.id,
-            name: s.name,
-            note: s.note,
-            slot: i + 1,
-            household: applied,
-            projection,
-            comparison: comparePaths(baseline, projection),
-            scenario: s,
-          };
-        }),
-      ];
+      return [-1, ...h.scenarios.map((_, i) => i)].map((i) => pathAt(h, baseline, i));
     });
     return {
       paths,
       canFork: computed(() => (store.household()?.scenarios.length ?? 0) < MAX_SCENARIOS),
-      selected: computed(
-        () => paths().find((p) => p.id === store.selectedPath()) ?? paths()[0] ?? null,
-      ),
+      /**
+       * The highlighted path, computed on its own: pages that show one path never pay for the
+       * projections of the others.
+       */
+      selected: computed<PlanPath | null>(() => {
+        const h = store.household();
+        const baseline = store.projection();
+        if (!h || !baseline) return null;
+        const index = h.scenarios.findIndex((s) => s.id === store.selectedPath());
+        return pathAt(h, baseline, index);
+      }),
     };
   }),
   withMethods((store, db = inject(PlanDb), clock = inject(Clock), i18n = inject(I18n)) => {
@@ -192,13 +219,14 @@ export const PlanStore = signalStore(
           const household = stored
             ? migrateHousehold(stored.data)
             : sampleHousehold(clock.today(), PLAN_ID, i18n.locale());
-          await warmProjections(household);
-          patchState(store, {
-            household,
-            status: "ready",
-            error: null,
-            sample: stored ? stored.sample === true : true,
-          });
+          // A page that shows one path projects only the baseline now; the paths follow a few
+          // seconds later, once the page is quiet, so opening the overview next is instant.
+          const pathPage = PATH_PAGES.test(globalThis.location?.pathname ?? "/");
+          await warmProjections(household, pathPage);
+          if (!pathPage) setTimeout(() => void warmProjections(household, true), 6000);
+          const sample = stored ? stored.sample === true : true;
+          patchState(store, { household, status: "ready", error: null, sample });
+          rememberPlanKind(sample);
         } catch (error) {
           patchState(store, {
             status: "error",
@@ -215,6 +243,7 @@ export const PlanStore = signalStore(
           sample: store.sample(),
           updatedAt: Date.now(),
         });
+        rememberPlanKind(store.sample());
         patchState(store, { saving: false });
       },
       update: set,
@@ -351,6 +380,7 @@ export const PlanStore = signalStore(
       },
       async deleteAll(): Promise<void> {
         await db.clear();
+        rememberPlanKind(null);
         patchState(store, {
           household: emptyHousehold(PLAN_ID, clock.today(), "PLN", i18n.t().plan.defaultName),
           saving: false,

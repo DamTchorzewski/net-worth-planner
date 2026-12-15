@@ -15,18 +15,22 @@
     <link rel="icon" type="image/svg+xml" href="icon.svg" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <!-- Applies the stored theme and language before the first paint; its hash is in the CSP
+    <!-- Applies the stored theme, the language and whether the plan is the sample before the first
+         paint (the sample banner is prerendered and hidden for people with their own plan); its hash is in the CSP
          (firebase.json), and `pnpm build` fails when the two differ (scripts/postbuild.mjs). -->
     <script>
       (function () {
         var c = null;
+        var own = false;
         try {
           c = localStorage.getItem("wl-theme");
+          own = localStorage.getItem("wl-plan") === "own";
         } catch (e) {}
         var d =
           c === "dark" || (c !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
         var r = document.documentElement;
         r.dataset.theme = d ? "dark" : "light";
+        if (own) r.classList.add("wl-own-plan");
         var p = location.pathname;
         if (p === "/en" || p.indexOf("/en/") === 0) r.lang = "en";
       })();

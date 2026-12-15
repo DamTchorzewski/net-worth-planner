@@ -5,12 +5,13 @@ the promise can be checked ([ADR 0003](adr/0003-local-first-no-backend.md)).
 
 ## What is stored, and where
 
-| Data                                   | Where                       | Leaves the browser |
-| -------------------------------------- | --------------------------- | ------------------ |
-| your plan (accounts, flows, scenarios) | IndexedDB of this site      | never              |
-| theme choice                           | `localStorage` (`wl-theme`) | never              |
-| NBP rates allowed (Settings)           | `localStorage` (`wl-nbp`)   | never              |
-| the app's own files, for offline use   | the service worker's cache  | never              |
+| Data                                                                    | Where                       | Leaves the browser |
+| ----------------------------------------------------------------------- | --------------------------- | ------------------ |
+| your plan (accounts, flows, scenarios)                                  | IndexedDB of this site      | never              |
+| theme choice                                                            | `localStorage` (`wl-theme`) | never              |
+| NBP rates allowed (Settings)                                            | `localStorage` (`wl-nbp`)   | never              |
+| own plan or the sample (hides the sample banner before the page paints) | `localStorage` (`wl-plan`)  | never              |
+| the app's own files, for offline use                                    | the service worker's cache  | never              |
 
 There are no cookies, no accounts, no analytics, no error reporting and no fonts or scripts from other
 servers.

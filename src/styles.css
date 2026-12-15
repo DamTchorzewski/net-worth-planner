@@ -7,6 +7,17 @@
 @import "tailwindcss";
 
 /* Self-hosted variable fonts, Latin and Latin Extended only (Polish needs the second). */
+/* Arial scaled to Inter's metrics (the values Next.js uses for Inter), so text keeps its size and
+   line breaks when Inter arrives: no layout shift from the font swap. */
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial");
+  size-adjust: 107.4%;
+  ascent-override: 90.2%;
+  descent-override: 22.48%;
+  line-gap-override: 0%;
+}
+
 @font-face {
   font-family: "Inter Variable";
   font-style: normal;
@@ -137,8 +148,8 @@
 }
 
 @theme {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Variable", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter Variable", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
   /* DESIGN.md scale: 12 / 13 / 14 / 16 / 20 / 24 / 32 / 40 px. */
   --text-xs: 0.75rem;
@@ -521,4 +532,9 @@
     font-size: var(--text-sm);
     color: var(--wl-negative);
   }
+}
+
+/* The sample banner is prerendered; people with their own plan never see it (index.html sets the class). */
+.wl-own-plan .wl-sample-banner {
+  display: none;
 }
