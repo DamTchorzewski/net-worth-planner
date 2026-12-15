@@ -36,10 +36,9 @@ Done by the owner in the GitHub settings; an assistant does not change them.
       and `End-to-end (desktop + mobile, WCAG 2.2 AA, CSP, no foreign requests)`.
 - [ ] Settings → Actions → General: workflow permissions **Read repository contents**; fork pull requests
       from outside collaborators **require approval**.
-- [ ] Settings → Environments → `production`: deployment branches **Selected branches: `main`**; secret
-      `FIREBASE_SERVICE_ACCOUNT`, variable `FIREBASE_PROJECT` (see [deployment.md](deployment.md)).
-- [ ] Settings → Secrets and variables → Actions → Variables: `SITE_URL` = `https://wealthlab.damreboot.pl`
-      (optional; the workflows default to it).
+- [ ] Settings → Environments → `production`: deployment branches **Selected branches: `main`**; variables
+      `FIREBASE_PROJECT`, `GCP_SERVICE_ACCOUNT`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `SITE_URL` (keyless, see
+      [deployment.md](deployment.md)).
 - [ ] Settings → Code security: Dependabot alerts and security updates on, secret scanning with
       **push protection**.
 - [ ] Labels (once): `gh label create` for `bug`, `enhancement`, `documentation`, `good first issue`,
