@@ -9,7 +9,10 @@ import {
   project,
   sampleHousehold,
   emptyHousehold,
+  type Flow,
+  type OneOffEvent,
   type Snapshot,
+  taxPluginFor,
 } from "@engine/index";
 import {
   patchState,
@@ -59,7 +62,17 @@ export const PlanStore = signalStore(
       }),
       projection: computed(() => {
         const h = store.household();
-        return h ? project(h) : null;
+        if (!h) return null;
+        const plugin = taxPluginFor(h);
+        return project(
+          h,
+          plugin
+            ? {
+                tax: (income) => plugin.incomeTax(income, h),
+                capitalGainsRate: plugin.capitalGainsRate,
+              }
+            : {},
+        );
       }),
       currency: computed(() => store.household()?.baseCurrency ?? "PLN"),
     };
@@ -113,6 +126,7 @@ export const PlanStore = signalStore(
         set((h) => ({
           ...h,
           accounts: h.accounts.filter((a) => a.id !== id),
+          flows: h.flows.map((f) => (f.toAccountId === id ? { ...f, toAccountId: undefined } : f)),
           liabilities: h.liabilities.map((l) =>
             l.securedBy === id ? { ...l, securedBy: undefined } : l,
           ),
@@ -123,6 +137,18 @@ export const PlanStore = signalStore(
       },
       removeLiability(id: string): void {
         set((h) => ({ ...h, liabilities: h.liabilities.filter((l) => l.id !== id) }));
+      },
+      upsertFlow(flow: Flow): void {
+        set((h) => ({ ...h, flows: upsert(h.flows, flow) }));
+      },
+      removeFlow(id: string): void {
+        set((h) => ({ ...h, flows: h.flows.filter((f) => f.id !== id) }));
+      },
+      upsertEvent(event: OneOffEvent): void {
+        set((h) => ({ ...h, events: upsert(h.events, event) }));
+      },
+      removeEvent(id: string): void {
+        set((h) => ({ ...h, events: h.events.filter((e) => e.id !== id) }));
       },
       /** Records today's net worth in the history (one snapshot per day, the latest wins). */
       takeSnapshot(): void {

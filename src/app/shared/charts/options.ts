@@ -89,3 +89,75 @@ export function lineChart(
     })),
   };
 }
+
+export interface SankeyNode {
+  /** A unique key; the visible text is `label`. */
+  key: string;
+  label: string;
+  color: string;
+}
+
+export interface SankeyLink {
+  source: string;
+  target: string;
+  value: number;
+}
+
+/** A money-flow diagram: incomes on the left, where they go on the right. */
+export function sankeyChart(
+  palette: ChartPalette,
+  nodes: readonly SankeyNode[],
+  links: readonly SankeyLink[],
+  value: (v: number) => string,
+): EChartsCoreOption {
+  const labels = new Map(nodes.map((n) => [n.key, n.label]));
+  const name = (key: string) => labels.get(key) ?? key;
+  // The tooltip is HTML and labels are the person's own text (or an imported plan's): escape them.
+  const html = (key: string) => escapeHtml(name(key));
+  return {
+    animation: false,
+    aria: { enabled: false },
+    textStyle: { fontFamily: palette.font, color: palette.ink },
+    tooltip: {
+      trigger: "item",
+      backgroundColor: palette.surface,
+      borderColor: palette.line,
+      textStyle: { color: palette.ink, fontFamily: palette.font },
+      formatter: (p: {
+        dataType: string;
+        data: { source?: string; target?: string; name?: string; value?: number };
+        value: number;
+      }) =>
+        p.dataType === "edge"
+          ? `${html(p.data.source!)} → ${html(p.data.target!)}: ${value(p.value)}`
+          : `${html(p.data.name!)}: ${value(p.value)}`,
+    },
+    series: [
+      {
+        type: "sankey",
+        left: 8,
+        right: 160,
+        top: 8,
+        bottom: 8,
+        nodeGap: 10,
+        nodeWidth: 14,
+        draggable: false,
+        layoutIterations: 32,
+        emphasis: { focus: "adjacency" },
+        data: nodes.map((n) => ({ name: n.key, itemStyle: { color: n.color, borderWidth: 0 } })),
+        links: links.filter((l) => l.value > 0),
+        lineStyle: { color: "gradient", opacity: 0.28, curveness: 0.5 },
+        label: {
+          color: palette.ink,
+          fontFamily: palette.font,
+          formatter: (p: { name: string; value: number }) => `${name(p.name)}\n${value(p.value)}`,
+        },
+      },
+    ],
+  };
+}
+
+/** Text for an HTML tooltip. */
+export function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}

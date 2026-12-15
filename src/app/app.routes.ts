@@ -15,13 +15,21 @@ const pages: Routes = [
     data: { page: "netWorth" },
     loadComponent: () => import("./features/net-worth/net-worth-page").then((m) => m.NetWorthPage),
   },
-  { path: "cashflow", data: { page: "cashflow" }, loadComponent: placeholder },
+  {
+    path: "cashflow",
+    data: { page: "cashflow" },
+    loadComponent: () => import("./features/cashflow/cashflow-page").then((m) => m.CashflowPage),
+  },
   {
     path: "loans",
     data: { page: "loans" },
     loadComponent: () => import("./features/loans/loans-page").then((m) => m.LoansPage),
   },
-  { path: "taxes", data: { page: "taxes" }, loadComponent: placeholder },
+  {
+    path: "taxes",
+    data: { page: "taxes" },
+    loadComponent: () => import("./features/taxes/taxes-page").then((m) => m.TaxesPage),
+  },
   { path: "scenarios", data: { page: "scenarios" }, loadComponent: placeholder },
   { path: "simulation", data: { page: "simulation" }, loadComponent: placeholder },
   { path: "data", data: { page: "data" }, loadComponent: placeholder },
