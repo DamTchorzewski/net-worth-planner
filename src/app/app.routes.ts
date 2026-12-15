@@ -35,7 +35,12 @@ const pages: Routes = [
     data: { page: "scenarios" },
     loadComponent: () => import("./features/scenarios/scenarios-page").then((m) => m.ScenariosPage),
   },
-  { path: "simulation", data: { page: "simulation" }, loadComponent: placeholder },
+  {
+    path: "simulation",
+    data: { page: "simulation" },
+    loadComponent: () =>
+      import("./features/simulation/simulation-page").then((m) => m.SimulationPage),
+  },
   { path: "data", data: { page: "data" }, loadComponent: placeholder },
   {
     path: "settings",
