@@ -121,9 +121,15 @@ export function project(household: Household, options: ProjectionOptions = {}): 
   const accountById = new Map(household.accounts.map((a) => [a.id, a]));
   const mainId = pickMainAccount(household.accounts, household.assumptions.mainAccountId);
 
-  const schedules = new Map<string, Schedule>();
+  // Each schedule is summed by calendar year once, not scanned again for every projected year.
+  const schedules = new Map<string, LoanYears>();
   for (const l of household.liabilities) {
-    if (l.loan) schedules.set(l.id, amortise({ ...l.loan, currency: l.currency }));
+    if (l.loan) {
+      schedules.set(
+        l.id,
+        loanYears(amortise({ ...l.loan, currency: l.currency }), l.loan.principal, startDate),
+      );
+    }
   }
 
   const years: ProjectionYear[] = [];
@@ -190,16 +196,12 @@ export function project(household: Household, options: ProjectionOptions = {}): 
       const schedule = schedules.get(l.id);
       let balance: Decimal;
       if (schedule) {
-        let paid = ZERO;
-        let interest = ZERO;
-        for (const row of schedule.rows) {
-          if (yearOf(row.date) !== year || row.date < startDate) continue;
-          paid = paid.add(row.payment.amount).add(row.overpayment.amount);
-          interest = interest.add(row.interest.amount);
+        const y = schedule.byYear.get(year);
+        if (y) {
+          debtService = debtService.add(toBase(y.paid, l.currency));
+          interestPaid = interestPaid.add(toBase(y.interest, l.currency));
         }
-        debtService = debtService.add(toBase(paid, l.currency));
-        interestPaid = interestPaid.add(toBase(interest, l.currency));
-        balance = loanBalanceAt(schedule, l.loan!.principal, year);
+        balance = balanceAtEndOf(schedule, year);
       } else {
         balance = dec(l.balance);
       }
@@ -349,14 +351,43 @@ export function flowInYear(
   return grown;
 }
 
-/** The balance after the last instalment paid in or before `year` (the full principal before the first). */
-function loanBalanceAt(schedule: Schedule, principal: string, year: number): Decimal {
-  let balance = dec(principal);
+interface LoanYears {
+  /** Payments (instalments and overpayments) and interest of rows on or after the plan's start. */
+  byYear: Map<number, { paid: Decimal; interest: Decimal; balance: Decimal }>;
+  principal: Decimal;
+  firstYear: number;
+  lastYear: number;
+}
+
+/** A schedule summed by calendar year in one pass. */
+function loanYears(schedule: Schedule, principal: string, startDate: string): LoanYears {
+  const byYear: LoanYears["byYear"] = new Map();
+  let firstYear = Infinity;
+  let lastYear = -Infinity;
   for (const row of schedule.rows) {
-    if (yearOf(row.date) > year) break;
-    balance = row.balance.amount;
+    const y = yearOf(row.date);
+    firstYear = Math.min(firstYear, y);
+    lastYear = Math.max(lastYear, y);
+    const entry = byYear.get(y) ?? { paid: ZERO, interest: ZERO, balance: ZERO };
+    if (row.date >= startDate) {
+      entry.paid = entry.paid.add(row.payment.amount).add(row.overpayment.amount);
+      entry.interest = entry.interest.add(row.interest.amount);
+    }
+    entry.balance = row.balance.amount;
+    byYear.set(y, entry);
   }
-  return balance;
+  return { byYear, principal: dec(principal), firstYear, lastYear };
+}
+
+/** The balance after the last instalment paid in or before `year` (the full principal before the first). */
+function balanceAtEndOf(loan: LoanYears, year: number): Decimal {
+  if (year < loan.firstYear) return loan.principal;
+  if (year >= loan.lastYear) return loan.byYear.get(loan.lastYear)?.balance ?? loan.principal;
+  for (let y = year; y >= loan.firstYear; y--) {
+    const entry = loan.byYear.get(y);
+    if (entry) return entry.balance;
+  }
+  return loan.principal;
 }
 
 function pickMainAccount(accounts: readonly Account[], preferred?: string): string | undefined {
