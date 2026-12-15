@@ -10,13 +10,16 @@ What works, what waits and what is missing in WealthLab, as of **2026-12-15**. T
 | M0  | `chore/bootstrap`     | merged (#1) | workspace, CI, community files, docs, ADR 0001–0005, tokens, shell, i18n |
 | M1  | `feat/engine-core`    | merged (#2) | Money, FX, household schema, loans, projection                           |
 | M2  | `feat/net-worth`      | merged (#3) | persistence, overview, net worth, loans, settings, NBP opt-in            |
-| M3  | `feat/cashflow-taxes` | in review   | flows, events, savings contributions, Sankey, Polish 2026 taxes, generic |
+| M3  | `feat/cashflow-taxes` | merged (#4) | flows, events, savings contributions, Sankey, Polish 2026 taxes, generic |
 | M4  | `feat/multiverse`     | not started |                                                                          |
 | M5  | `feat/monte-carlo`    | not started |                                                                          |
 | M6  | `feat/import-export`  | not started |                                                                          |
 | M7  | `chore/launch`        | not started |                                                                          |
 
 ## Works
+
+- The DESIGN.md look ("Deep Space Ink", OKLCH tokens, Inter and JetBrains Mono, ECharts theme) on the
+  shell and every page; the overview follows the concept (switcher, pins, goal ring, Sankey, path card).
 
 - Angular 22.3 zoneless shell: sidebar (dialog on phones), skip link, Polish at `/`, English at `/en`,
   theme system/light/dark without a flash, placeholder pages for every section.
