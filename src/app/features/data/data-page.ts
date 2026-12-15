@@ -1,4 +1,5 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -460,11 +461,15 @@ export class DataPage {
   });
 
   constructor() {
-    void this.readSharedLink();
-    // A link opened while this page is already showing changes only the fragment.
-    const onHash = () => void this.readSharedLink();
-    addEventListener("hashchange", onHash);
-    inject(DestroyRef).onDestroy(() => removeEventListener("hashchange", onHash));
+    const destroyRef = inject(DestroyRef);
+    // Only in the browser: a prerendered page has no link to read.
+    afterNextRender(() => {
+      void this.readSharedLink();
+      // A link opened while this page is already showing changes only the fragment.
+      const onHash = () => void this.readSharedLink();
+      addEventListener("hashchange", onHash);
+      destroyRef.onDestroy(() => removeEventListener("hashchange", onHash));
+    });
   }
 
   private async readSharedLink(): Promise<void> {

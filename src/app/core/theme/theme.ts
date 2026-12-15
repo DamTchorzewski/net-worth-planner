@@ -1,5 +1,5 @@
-import { DOCUMENT } from "@angular/common";
-import { effect, inject, Injectable, signal } from "@angular/core";
+import { DOCUMENT, isPlatformBrowser } from "@angular/common";
+import { effect, inject, Injectable, PLATFORM_ID, signal } from "@angular/core";
 
 export type ThemeChoice = "system" | "light" | "dark";
 export const THEME_KEY = "wl-theme";
@@ -17,6 +17,8 @@ export class Theme {
   readonly systemDark = signal(this.media?.matches ?? false);
 
   constructor() {
+    // At build time (prerendering) there is no visitor: the inline script picks the theme on load.
+    if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
     this.media?.addEventListener("change", (e) => this.systemDark.set(e.matches));
     effect(() => {
       const choice = this.choice();
