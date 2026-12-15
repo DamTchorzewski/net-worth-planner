@@ -334,7 +334,7 @@ export function sampleHousehold(
       { date: start, base: "USD", quote: "PLN", rate: "3.65", source: "manual" },
       { date: start, base: "EUR", quote: "PLN", rate: "4.22", source: "manual" },
     ],
-    snapshots: [],
+    snapshots: history(start),
     assumptions: { inflation: "3", mainAccountId: "ror" },
     taxProfile: "pl",
     scenarios: [
@@ -392,5 +392,26 @@ export function sampleHousehold(
         },
       },
     ],
+  });
+}
+
+/**
+ * Two years of quarterly net-worth snapshots before the plan's start, so the demo's history chart has
+ * a line. Invented figures that end near the sample's own totals (assets about 1.05 M, debts 0.54 M).
+ */
+function history(start: string) {
+  // Share of today's assets in each quarter, oldest first: markets dip in the third quarter.
+  const shares = [0.884, 0.897, 0.889, 0.918, 0.936, 0.951, 0.968, 0.987];
+  return shares.map((share, i) => {
+    const quarters = shares.length - i;
+    const assets = Math.round(1_047_900 * share);
+    const liabilities = 541_800 + 6_200 * quarters;
+    return {
+      date: addMonths(start, -3 * quarters),
+      currency: "PLN" as const,
+      assets: String(assets),
+      liabilities: String(liabilities),
+      netWorth: String(assets - liabilities),
+    };
   });
 }

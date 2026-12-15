@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { CURRENCY_CODES, type CurrencyCode } from "../money/currency";
 
+// Zod probes `new Function` to compile faster parsers; the CSP forbids eval, so it stays interpreted.
+z.config({ jitless: true });
+
 /**
  * The household model: everything a plan is made of. It is plain JSON (amounts are decimal strings),
  * so it can live in IndexedDB, travel to a worker and be exported as a file; the schema validates it at
