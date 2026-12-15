@@ -142,6 +142,23 @@ describe("amortise: overpayments", () => {
   });
 });
 
+describe("amortise: shorter term never runs past the plan", () => {
+  it("keeps 271 months when a rounded-down instalment meets a tiny overpayment", () => {
+    const s = amortise({
+      principal: "17364",
+      currency: "PLN",
+      annualRate: "0",
+      months: 271,
+      type: "equal",
+      interest: "30/360",
+      startDate: "2026-01-31",
+      overpayments: [{ month: 1, amount: "1", mode: "shorter" }],
+    });
+    expect(s.months).toBe(271);
+    expect(s.rows.at(-1)!.balance.isZero()).toBe(true);
+  });
+});
+
 describe("amortise: invariants (property)", () => {
   const params = fc.record({
     principal: fc.integer({ min: 1_000, max: 3_000_000 }).map(String),

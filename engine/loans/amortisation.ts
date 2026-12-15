@@ -183,9 +183,10 @@ export function amortise(params: LoanParams): Schedule {
         instalment = round(annuity(balance, r, remaining));
         principalStep = round(balance.div(Math.max(remaining, 1)));
       } else if (params.type === "equal") {
-        remaining = monthsToRepay(balance, r, instalment);
+        // Never past the planned term: a rounded-down instalment leaves a few grosz for the last one.
+        remaining = Math.min(remaining, monthsToRepay(balance, r, instalment));
       } else {
-        remaining = balance.div(principalStep).ceil().toNumber();
+        remaining = Math.min(remaining, balance.div(principalStep).ceil().toNumber());
       }
     }
   }
