@@ -101,7 +101,7 @@ describe("share link", () => {
     expect(fragment).toMatch(/^plan=[A-Za-z0-9_-]+$/);
     expect(fragment.length).toBeLessThan(6000);
     const back = await planFromFragment(`#${fragment}`);
-    expect(back).toEqual({ ...household, snapshots: [] });
+    expect(back).toEqual({ ...withHistory, snapshots: [] });
     expect(await planFromFragment("#other=1")).toBeNull();
   });
 });
