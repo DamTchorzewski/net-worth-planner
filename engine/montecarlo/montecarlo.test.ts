@@ -207,3 +207,16 @@ describe("stress tests", () => {
     expect([verdict(0.9), verdict(0.7), verdict(0.4)]).toEqual(["safe", "caution", "at-risk"]);
   });
 });
+
+describe("runStressTests", () => {
+  it("runs every case from the household alone, the way the worker does", async () => {
+    const { runStressTests } = await import("./stress-run");
+    const results = runStressTests(household, { paths: 200, seed: 1, model: "normal" });
+    expect(results.map((r) => r.id)).toEqual(["crash", "rates", "inflation", "job-loss"]);
+    for (const r of results) {
+      expect(r.success).toBeGreaterThanOrEqual(0);
+      expect(r.success).toBeLessThanOrEqual(1);
+      expect(r.verdict).toBe(verdict(r.success));
+    }
+  });
+});

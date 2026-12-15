@@ -5,21 +5,13 @@ import {
   type ReturnModel,
   type SimSummary,
   simInput,
-  stressCases,
-  type StressTest,
+  type StressResult,
   taxPluginFor,
-  type Verdict,
-  verdict,
 } from "@engine/index";
-import { type PlanPath, PlanStore, runProjection } from "../state/plan.store";
+import { type PlanPath, PlanStore } from "../state/plan.store";
 import { MonteCarlo, type RunSettings } from "./monte-carlo";
 
-export interface StressResult {
-  id: StressTest;
-  success: number;
-  verdict: Verdict;
-  endMedian: number;
-}
+export type { StressResult };
 
 export interface SimulationResult {
   pathId: string;
@@ -107,21 +99,11 @@ export class Simulation {
     const started = performance.now();
     const h = path.household;
     const rate = capitalRate(h);
-    const summary = await this.pool.run(simInput(h, path.projection, rate), settings);
-    const stress: StressResult[] = [];
-    for (const c of stressCases(h)) {
-      const projection = c.household === h ? path.projection : runProjection(c.household);
-      const s = await this.pool.run(simInput(c.household, projection, rate, { shocks: c.shocks }), {
-        ...settings,
-        paths: stressPaths,
-      });
-      stress.push({
-        id: c.id,
-        success: s.success,
-        verdict: verdict(s.success),
-        endMedian: s.endMedian,
-      });
-    }
+    // The stress tests run in their own worker while the paths of the main run use the pool.
+    const [summary, stress] = await Promise.all([
+      this.pool.run(simInput(h, path.projection, rate), settings),
+      this.pool.stress(h, { ...settings, paths: stressPaths }),
+    ]);
     return {
       pathId: path.id,
       settings,

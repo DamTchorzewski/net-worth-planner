@@ -19,6 +19,8 @@ export * from "./montecarlo/inputs";
 export * from "./montecarlo/random";
 export * from "./montecarlo/simulate";
 export * from "./montecarlo/stress";
+export * from "./montecarlo/stress-run";
+export * from "./projection/with-taxes";
 export * from "./io/anonymise";
 export * from "./io/plan-file";
 export * from "./io/share-link";
