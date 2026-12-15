@@ -14,3 +14,8 @@ export * from "./model/scenario";
 export * from "./tax/pl/calculate";
 export * from "./tax/pl/rules";
 export * from "./tax/plugin";
+export * from "./montecarlo/defaults";
+export * from "./montecarlo/inputs";
+export * from "./montecarlo/random";
+export * from "./montecarlo/simulate";
+export * from "./montecarlo/stress";
