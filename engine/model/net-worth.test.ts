@@ -58,3 +58,19 @@ describe("migrateHousehold", () => {
     expect(() => migrateHousehold("x")).toThrow(/Not a WealthLab plan/);
   });
 });
+
+describe("sample household with Polish taxes", () => {
+  it("pays taxes, saves into PPK, IKE and IKZE and still has no shortfall", async () => {
+    const { taxPluginFor } = await import("../tax/plugin");
+    const plugin = taxPluginFor(sample)!;
+    const p = project(sample, {
+      tax: (i) => plugin.incomeTax(i, sample),
+      capitalGainsRate: plugin.capitalGainsRate,
+    });
+    const y = p.years[1]!;
+    expect(y.taxes.isPositive()).toBe(true);
+    expect(y.saved.toNumber()).toBeGreaterThan(16800); // IKE 6000 + IKZE 10800 + PPK
+    expect(y.netCashFlow.isPositive()).toBe(true);
+    expect(p.firstShortfallYear).toBeNull();
+  });
+});

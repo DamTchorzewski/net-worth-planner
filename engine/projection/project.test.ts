@@ -212,7 +212,7 @@ describe("project", () => {
         ],
         events: [{ id: "car", name: "Car", date: "2027-05-01", amount: "-30000", currency: "PLN" }],
       }),
-      { tax: (inc) => inc.byCategory["employment"]!.mul("0.2") },
+      { tax: (inc) => ({ total: inc.byCategory["employment"]!.mul("0.2") }) },
     );
     expect(p.years[0]!.taxes.toFixed()).toBe("20000.00");
     expect(p.years[0]!.events.toFixed()).toBe("-30000.00");

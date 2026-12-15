@@ -11,16 +11,33 @@ export interface YearIncome {
   year: number;
   /** Gross incomes by flow category (employment, b2b, rental, …). */
   byCategory: Record<string, Decimal>;
-  /** The flows themselves, for plugins that need the owner or details. */
-  flows: { flow: Flow; amount: Decimal }[];
+  /** The gross income flows with their amount and active months, for plugins that need details. */
+  flows: { flow: Flow; amount: Decimal; months: number }[];
+  /** Savings paid into accounts this year (IKZE contributions are deductible in Poland). */
+  contributions: { flow: Flow; account: Account; amount: Decimal }[];
 }
 
-/** The tax hook: returns the tax and contributions due on the gross incomes of a year. */
-export type TaxFn = (income: YearIncome) => Decimal;
+/** What a tax plugin returns for a year. */
+export interface TaxOutcome {
+  /** Taxes and contributions owed to the state. */
+  total: Decimal;
+  /** Taken from pay but saved for the household (the employee's PPK contribution). */
+  withheld?: Decimal;
+  /** Paid into accounts on the household's behalf (PPK: the employee's and the employer's part). */
+  deposits?: { accountId: string; amount: Decimal }[];
+}
+
+/** The tax hook: what is due on the gross incomes of a year. */
+export type TaxFn = (income: YearIncome) => TaxOutcome;
 
 export interface ProjectionOptions {
   /** Taxes on gross incomes (the M3 plugins). Without it gross incomes are taken as they are. */
   tax?: TaxFn;
+  /**
+   * Tax on interest, percent, taken yearly from the growth of taxable deposits and bonds (Polish
+   * "podatek Belki"). Shares and funds are taxed only when sold, which the projection does not model.
+   */
+  capitalGainsRate?: string;
   /** Overrides the plan's horizon. */
   years?: number;
 }
@@ -35,7 +52,13 @@ export interface ProjectionYear {
   interestPaid: Money;
   /** One-off events of the year (positive in, negative out). */
   events: Money;
-  /** Income − expenses − taxes − debt service + events. */
+  /** Paid into accounts instead of spent: savings flows, PPK contributions (employee and employer). */
+  saved: Money;
+  /** Tax on interest taken from the growth of taxable deposits and bonds. */
+  capitalTax: Money;
+  /** Taken from gross pay into savings by the tax plugin (the employee's PPK contribution). */
+  withheld: Money;
+  /** Income − expenses − taxes − withheld PPK − savings − debt service + events. */
   netCashFlow: Money;
   /** Investment growth of the year. */
   growth: Money;
@@ -48,6 +71,10 @@ export interface ProjectionYear {
   accounts: Record<string, string>;
   /** Liabilities at the end of the year by id. */
   debts: Record<string, string>;
+  /** What each flow paid this year, by flow id, in the base currency (unrounded decimal strings). */
+  flows: Record<string, string>;
+  /** The gross incomes and savings handed to the tax plugin (for the Taxes page). */
+  taxInput: YearIncome;
   /** True when the liquid assets did not cover the year's deficit. */
   shortfall: boolean;
 }
@@ -109,26 +136,50 @@ export function project(household: Household, options: ProjectionOptions = {}): 
     // Incomes and expenses.
     let income = ZERO;
     let expenses = ZERO;
-    const incomeFlows: { flow: Flow; amount: Decimal }[] = [];
+    let saved = ZERO;
+    const incomeFlows: YearIncome["flows"] = [];
+    const contributions: YearIncome["contributions"] = [];
     const byCategory: Record<string, Decimal> = {};
+    const deposits = new Map<string, Decimal>();
+    const flowAmounts: Record<string, string> = {};
+    const deposit = (accountId: string, amount: Decimal) =>
+      deposits.set(accountId, (deposits.get(accountId) ?? ZERO).add(amount));
     for (const flow of household.flows) {
       const amount = flowInYear(flow, year, startYear, startMonth, inflation);
       if (amount.isZero()) continue;
       const inBase = toBase(amount, flow.currency);
+      flowAmounts[flow.id] = inBase.toString();
       if (flow.kind === "income") {
         income = income.add(inBase);
         if (flow.gross) {
-          incomeFlows.push({ flow, amount: inBase });
+          incomeFlows.push({
+            flow,
+            amount: inBase,
+            months: flowMonthsInYear(flow, year, startYear, startMonth),
+          });
           byCategory[flow.category] = (byCategory[flow.category] ?? ZERO).add(inBase);
         }
+      } else if (flow.toAccountId && accountById.has(flow.toAccountId)) {
+        saved = saved.add(inBase);
+        deposit(flow.toAccountId, inBase);
+        contributions.push({ flow, account: accountById.get(flow.toAccountId)!, amount: inBase });
       } else {
         expenses = expenses.add(inBase);
       }
     }
-    const taxes =
-      options.tax && incomeFlows.length
-        ? options.tax({ year, byCategory, flows: incomeFlows })
-        : ZERO;
+    let taxes = ZERO;
+    let withheld = ZERO;
+    const taxInput: YearIncome = { year, byCategory, flows: incomeFlows, contributions };
+    if (options.tax && (incomeFlows.length > 0 || contributions.length > 0)) {
+      const outcome = options.tax(taxInput);
+      taxes = outcome.total;
+      withheld = outcome.withheld ?? ZERO;
+      for (const d of outcome.deposits ?? []) {
+        if (!accountById.has(d.accountId)) continue;
+        deposit(d.accountId, d.amount);
+        saved = saved.add(d.amount);
+      }
+    }
 
     // Loans: instalments of this calendar year and the balance at its end.
     let debtService = ZERO;
@@ -166,16 +217,30 @@ export function project(household: Household, options: ProjectionOptions = {}): 
 
     // Growth on the balances at the start of the year (the start year counts from the plan's month).
     let growth = ZERO;
+    let capitalTax = ZERO;
     const fraction = i === 0 ? new Decimal(13 - startMonth).div(12) : ONE;
+    const capitalRate = pct(options.capitalGainsRate ?? "0");
     for (const [accountId, balance] of balances) {
       const account = accountById.get(accountId)!;
-      const g = balance.mul(pct(account.annualReturn)).mul(fraction);
+      let g = balance.mul(pct(account.annualReturn)).mul(fraction);
+      if (g.gt(0) && account.wrapper === "none" && INTEREST_KINDS.includes(account.kind)) {
+        const t = g.mul(capitalRate);
+        capitalTax = capitalTax.add(t);
+        g = g.sub(t);
+      }
       growth = growth.add(g);
-      balances.set(accountId, balance.add(g));
+      balances.set(accountId, balance.add(g).add(deposits.get(accountId) ?? ZERO));
     }
 
     // The year's net cash flow lands in the main account or is drawn from liquid assets.
-    const net = income.sub(expenses).sub(taxes).sub(debtService).add(events);
+    // Savings flows and PPK already went into their accounts above.
+    const net = income
+      .sub(expenses)
+      .sub(taxes)
+      .sub(withheld)
+      .sub(contributionsTotal(contributions))
+      .sub(debtService)
+      .add(events);
     let shortfall = false;
     if (net.gte(0)) {
       if (mainId) balances.set(mainId, (balances.get(mainId) ?? ZERO).add(net));
@@ -214,6 +279,9 @@ export function project(household: Household, options: ProjectionOptions = {}): 
       debtService: money(debtService),
       interestPaid: money(interestPaid),
       events: money(events),
+      saved: money(saved),
+      capitalTax: money(capitalTax),
+      withheld: money(withheld),
       netCashFlow: money(net),
       growth: money(growth),
       assets: money(assets),
@@ -222,11 +290,38 @@ export function project(household: Household, options: ProjectionOptions = {}): 
       netWorthReal: money(netWorth.div(deflator)),
       accounts,
       debts,
+      flows: flowAmounts,
+      taxInput,
       shortfall,
     });
   }
 
   return { currency: base, startYear, years, firstShortfallYear };
+}
+
+/** Deposits and bonds whose interest is taxed every year; funds and shares are taxed when sold. */
+const INTEREST_KINDS: readonly Account["kind"][] = ["cash", "savings", "bond", "treasury-bond"];
+
+function contributionsTotal(list: YearIncome["contributions"]): Decimal {
+  return list.reduce((sum, c) => sum.add(c.amount), ZERO);
+}
+
+/** The months of `year` a flow is active in (a yearly flow counts its active months too). */
+export function flowMonthsInYear(
+  flow: Flow,
+  year: number,
+  startYear: number,
+  startMonth: number,
+): number {
+  const first = flow.from ? parseIsoDate(flow.from) : null;
+  const last = flow.to ? parseIsoDate(flow.to) : null;
+  if ((first && first.y > year) || (last && last.y < year)) return 0;
+  const fromMonth = Math.max(
+    year === startYear ? startMonth : 1,
+    first && first.y === year ? first.m : 1,
+  );
+  const toMonth = last && last.y === year ? last.m : 12;
+  return Math.max(0, toMonth - fromMonth + 1);
 }
 
 /** The amount a flow pays in `year`, before currency conversion. */
