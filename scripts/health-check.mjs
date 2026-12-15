@@ -3,7 +3,7 @@
 // Exit code 1 when a check fails.
 //
 // What it checks, the way a browser sees the site:
-//   - every page answers 200 in Polish and English (a single-page app: Firebase rewrites to index.html),
+//   - every page answers 200 in Polish and English (prerendered pages; other paths get index.csr.html),
 //   - security headers (CSP locked to self, nosniff, referrer policy, framing), HTML is never cached stale,
 //   - hashed bundles are cached for a year, the web app manifest and the service worker are served,
 //   - http redirects to https, the TLS certificate is not about to expire.
@@ -53,7 +53,7 @@ for (const page of PAGES) {
   await check(`GET ${page}`, async () => {
     const res = await get(page);
     expect(res.status === 200, `HTTP ${res.status}`);
-    expect(/<wl-root>/.test(await res.text()), "not the WealthLab app");
+    expect(/<wl-root[\s>]/.test(await res.text()), "not the WealthLab app");
     return "HTTP 200";
   });
 }
