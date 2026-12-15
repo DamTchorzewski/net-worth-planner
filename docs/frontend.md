@@ -65,11 +65,13 @@ a major third (1.25) from 16 px.
 - **Status messages** that follow an action (saved, rates fetched) sit in a `role="status"` region next
   to the control.
 
-## Pages (M2)
+## Pages (M2, M3)
 
-| Page      | What it does                                                                                                                                                                                                      |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Overview  | the sample banner, net worth today, in 10 and 20 years (nominal and in today's money), the savings rate of the first full year, the projection chart with the first goal, the year-by-year table, the assumptions |
-| Net worth | assets and liabilities (add, edit, delete in dialogs), allocation by kind, history snapshots, exchange rates (typed in or fetched from NBP after the opt-in)                                                      |
-| Loans     | the chosen loan today, the overpayment simulator (monthly, yearly or once; shorter term vs lower instalment against no overpayment; save to the plan), the schedule by year                                       |
-| Settings  | plan name, currency, inflation, length, start, the account that receives the surplus; the NBP opt-in; sample, empty plan, delete all data; version                                                                |
+| Page      | What it does                                                                                                                                                                                                                              |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview  | the sample banner, net worth today, in 10 and 20 years (nominal and in today's money), the savings rate of the first full year, the projection chart with the first goal, the year-by-year table, the assumptions                         |
+| Net worth | assets and liabilities (add, edit, delete in dialogs), allocation by kind, history snapshots, exchange rates (typed in or fetched from NBP after the opt-in)                                                                              |
+| Loans     | the chosen loan today, the overpayment simulator (monthly, yearly or once; shorter term vs lower instalment against no overpayment; save to the plan), the schedule by year                                                               |
+| Settings  | plan name, currency, inflation, length, start, the account that receives the surplus; the NBP opt-in; sample, empty plan, delete all data; version                                                                                        |
+| Cash flow | the year's money as a Sankey (incomes and events in; taxes, expense categories, loans, savings and the surplus out) with the same numbers in a table; incomes, expenses (with a target account for savings) and one-off events in dialogs |
+| Taxes     | the tax profile (none, Polish, generic rate), each person's year line by line with the effective rate, the rules of the year with their sources, a banner when the year's rules are borrowed                                              |

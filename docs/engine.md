@@ -40,7 +40,7 @@ saved by each.
 
 ## Projection (`engine/projection/project.ts`)
 
-`project(household, { tax })` runs the plan year by year in decimals. The conventions, shown to the user
+`project(household, { tax, capitalGainsRate })` runs the plan year by year in decimals. The conventions, shown to the user
 next to every result:
 
 - foreign amounts are converted at the rate known on the plan's start date, kept for the whole run;
@@ -53,7 +53,13 @@ next to every result:
   **shortfall** (the year is reported and the gap shows as debt);
 - loans follow their exact schedules; real net worth is deflated by the assumed inflation.
 
-The `tax` hook receives the year's gross incomes by category; the Polish plugins arrive in M3.
+- an expense with a target account is a contribution: it leaves the budget and lands in that account
+  (IKE, IKZE, a savings account); the projection reports it as `saved`;
+- interest on taxable cash, savings and bond accounts pays `capitalGainsRate` (Belka in Poland).
+
+The `tax` hook receives the year's gross incomes by flow (with their active months and contributions)
+and returns the tax total, what is withheld from pay (PPK) and deposits into accounts. The plugins
+(none, Polish, generic flat rate) and the Polish rules are described in [taxes.md](taxes.md).
 
 ## Tests
 
