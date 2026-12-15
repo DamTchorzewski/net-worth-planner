@@ -166,7 +166,7 @@ test("an anonymous share link hides the names and scales the net worth", async (
   await ready(page);
   const preview = page.getByTestId("plan-preview");
   await expect(preview).toContainText("Shared plan");
-  await expect(preview).toContainText(/PLN 2(49,99\d|50,00\d)/);
+  await expect(preview).toContainText(/PLN\s2(49,99\d|50,00\d)/);
   await expect(preview).not.toContainText("Anna");
   expect(errors).toEqual([]);
 });
