@@ -153,6 +153,24 @@ test("a share link opens the plan on another visit, and can be declined", async 
   expect(errors).toEqual([]);
 });
 
+test("an anonymous share link hides the names and scales the net worth", async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto("/en/data");
+  await ready(page);
+  await page.getByRole("checkbox", { name: /Hide names and scale the amounts/ }).check();
+  await page.getByLabel("Net worth in the link").fill("250000");
+  await page.getByRole("button", { name: "Create the link" }).click();
+  const link = await page.getByLabel("Link to this plan").inputValue();
+
+  await page.goto(link);
+  await ready(page);
+  const preview = page.getByTestId("plan-preview");
+  await expect(preview).toContainText("Shared plan");
+  await expect(preview).toContainText(/PLN 2(49,99\d|50,00\d)/);
+  await expect(preview).not.toContainText("Anna");
+  expect(errors).toEqual([]);
+});
+
 test("a bank statement becomes monthly incomes and expenses", async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto("/en/data");

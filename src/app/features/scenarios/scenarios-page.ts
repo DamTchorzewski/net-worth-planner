@@ -8,13 +8,8 @@ import {
 } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { type Flow, type Liability, type OneOffEvent, parseIsoDate } from "@engine/index";
-import {
-  LucideGitFork,
-  LucidePencil,
-  LucidePlus,
-  LucideRotateCcw,
-  LucideTrash2,
-} from "@lucide/angular";
+import { GitFork, Pencil, Plus, RotateCcw, Trash2 } from "lucide";
+import { Icon } from "../../shared/ui/icon";
 import { Format } from "../../core/format/format";
 import { I18n } from "../../core/i18n/i18n";
 import { BASELINE, type PlanPath, PlanStore } from "../../core/state/plan.store";
@@ -38,24 +33,11 @@ interface Row<T> {
 @Component({
   selector: "wl-scenarios-page",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    PageHeader,
-    Chart,
-    Dialog,
-    FlowForm,
-    EventForm,
-    TextField,
-    RouterLink,
-    LucideGitFork,
-    LucidePencil,
-    LucidePlus,
-    LucideRotateCcw,
-    LucideTrash2,
-  ],
+  imports: [Icon, PageHeader, Chart, Dialog, FlowForm, EventForm, TextField, RouterLink],
   template: `
     <wl-page-header [title]="t().pages.scenarios.title" [lead]="t().pages.scenarios.lead">
       <button type="button" class="wl-button" [disabled]="!store.canFork()" (click)="fork()">
-        <svg lucideGitFork [size]="18" aria-hidden="true"></svg>
+        <svg [wlIcon]="icons.GitFork" [size]="18"></svg>
         {{ s().fork }}
       </button>
     </wl-page-header>
@@ -227,7 +209,7 @@ interface Row<T> {
                   [attr.aria-label]="s().editPath(label(p))"
                   (click)="edit(p.id)"
                 >
-                  <svg lucidePencil [size]="17" aria-hidden="true"></svg>
+                  <svg [wlIcon]="icons.Pencil" [size]="17"></svg>
                 </button>
                 <button
                   type="button"
@@ -235,7 +217,7 @@ interface Row<T> {
                   [attr.aria-label]="s().deletePath(label(p))"
                   (click)="removePath(p)"
                 >
-                  <svg lucideTrash2 [size]="17" aria-hidden="true"></svg>
+                  <svg [wlIcon]="icons.Trash2" [size]="17"></svg>
                 </button>
               } @else {
                 <a class="wl-chip" [routerLink]="i18n.link('/cashflow')">{{ t().nav.cashflow }}</a>
@@ -278,10 +260,10 @@ interface Row<T> {
             {{ s().flowsTitle }}
             <span class="flex gap-2">
               <button type="button" class="wl-button-quiet" (click)="editFlow(null, 'income')">
-                <svg lucidePlus [size]="16" aria-hidden="true"></svg>{{ t().cashflow.addIncome }}
+                <svg [wlIcon]="icons.Plus" [size]="16"></svg>{{ t().cashflow.addIncome }}
               </button>
               <button type="button" class="wl-button-quiet" (click)="editFlow(null, 'expense')">
-                <svg lucidePlus [size]="16" aria-hidden="true"></svg>{{ t().cashflow.addExpense }}
+                <svg [wlIcon]="icons.Plus" [size]="16"></svg>{{ t().cashflow.addExpense }}
               </button>
             </span>
           </h3>
@@ -311,7 +293,7 @@ interface Row<T> {
                       [attr.aria-label]="t().common.editNamed(r.item.name)"
                       (click)="editFlow(r.item, r.item.kind)"
                     >
-                      <svg lucidePencil [size]="17" aria-hidden="true"></svg>
+                      <svg [wlIcon]="icons.Pencil" [size]="17"></svg>
                     </button>
                     <button
                       type="button"
@@ -319,7 +301,7 @@ interface Row<T> {
                       [attr.aria-label]="s().removeNamed(r.item.name)"
                       (click)="remove('flows', r.item.id)"
                     >
-                      <svg lucideTrash2 [size]="17" aria-hidden="true"></svg>
+                      <svg [wlIcon]="icons.Trash2" [size]="17"></svg>
                     </button>
                   }
                   @if (r.status === "changed" || r.status === "removed") {
@@ -329,7 +311,7 @@ interface Row<T> {
                       [attr.aria-label]="s().revertNamed(r.item.name)"
                       (click)="revert('flows', r.item.id)"
                     >
-                      <svg lucideRotateCcw [size]="17" aria-hidden="true"></svg>
+                      <svg [wlIcon]="icons.RotateCcw" [size]="17"></svg>
                     </button>
                   }
                 </span>
@@ -344,7 +326,7 @@ interface Row<T> {
           >
             {{ s().eventsTitle }}
             <button type="button" class="wl-button-quiet" (click)="editEvent(null)">
-              <svg lucidePlus [size]="16" aria-hidden="true"></svg>{{ t().cashflow.addEvent }}
+              <svg [wlIcon]="icons.Plus" [size]="16"></svg>{{ t().cashflow.addEvent }}
             </button>
           </h3>
           <ul class="divide-y divide-line" data-testid="path-events">
@@ -373,7 +355,7 @@ interface Row<T> {
                       [attr.aria-label]="t().common.editNamed(r.item.name)"
                       (click)="editEvent(r.item)"
                     >
-                      <svg lucidePencil [size]="17" aria-hidden="true"></svg>
+                      <svg [wlIcon]="icons.Pencil" [size]="17"></svg>
                     </button>
                     <button
                       type="button"
@@ -381,7 +363,7 @@ interface Row<T> {
                       [attr.aria-label]="s().removeNamed(r.item.name)"
                       (click)="remove('events', r.item.id)"
                     >
-                      <svg lucideTrash2 [size]="17" aria-hidden="true"></svg>
+                      <svg [wlIcon]="icons.Trash2" [size]="17"></svg>
                     </button>
                   }
                   @if (r.status === "changed" || r.status === "removed") {
@@ -391,7 +373,7 @@ interface Row<T> {
                       [attr.aria-label]="s().revertNamed(r.item.name)"
                       (click)="revert('events', r.item.id)"
                     >
-                      <svg lucideRotateCcw [size]="17" aria-hidden="true"></svg>
+                      <svg [wlIcon]="icons.RotateCcw" [size]="17"></svg>
                     </button>
                   }
                 </span>
@@ -463,6 +445,7 @@ interface Row<T> {
   `,
 })
 export class ScenariosPage {
+  protected readonly icons = { GitFork, Pencil, Plus, RotateCcw, Trash2 };
   protected readonly store = inject(PlanStore);
   protected readonly i18n = inject(I18n);
   protected readonly fmt = inject(Format);

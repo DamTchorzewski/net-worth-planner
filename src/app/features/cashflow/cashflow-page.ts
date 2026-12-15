@@ -8,7 +8,8 @@ import {
 } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { type Flow, type OneOffEvent } from "@engine/index";
-import { LucidePencil, LucidePlus, LucideTrash2 } from "@lucide/angular";
+import { Pencil, Plus, Trash2 } from "lucide";
+import { Icon } from "../../shared/ui/icon";
 import { Format } from "../../core/format/format";
 import { I18n } from "../../core/i18n/i18n";
 import { PlanStore } from "../../core/state/plan.store";
@@ -27,28 +28,17 @@ import { yearSankey } from "./year-sankey";
 @Component({
   selector: "wl-cashflow-page",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    PageHeader,
-    Dialog,
-    FlowForm,
-    EventForm,
-    Chart,
-    SelectField,
-    RouterLink,
-    LucidePlus,
-    LucidePencil,
-    LucideTrash2,
-  ],
+  imports: [Icon, PageHeader, Dialog, FlowForm, EventForm, Chart, SelectField, RouterLink],
   template: `
     <wl-page-header [title]="t().pages.cashflow.title" [lead]="t().pages.cashflow.lead">
       <button type="button" class="wl-button" (click)="editFlow(null, 'income')">
-        <svg lucidePlus [size]="18" aria-hidden="true"></svg>{{ t().cashflow.addIncome }}
+        <svg [wlIcon]="icons.Plus" [size]="18"></svg>{{ t().cashflow.addIncome }}
       </button>
       <button type="button" class="wl-button-quiet" (click)="editFlow(null, 'expense')">
-        <svg lucidePlus [size]="18" aria-hidden="true"></svg>{{ t().cashflow.addExpense }}
+        <svg [wlIcon]="icons.Plus" [size]="18"></svg>{{ t().cashflow.addExpense }}
       </button>
       <button type="button" class="wl-button-quiet" (click)="editEvent(null)">
-        <svg lucidePlus [size]="18" aria-hidden="true"></svg>{{ t().cashflow.addEvent }}
+        <svg [wlIcon]="icons.Plus" [size]="18"></svg>{{ t().cashflow.addEvent }}
       </button>
     </wl-page-header>
 
@@ -79,6 +69,9 @@ import { yearSankey } from "./year-sankey";
                 >
                   {{ fmt.money(k.value, undefined, { whole: true }) }}
                 </dd>
+                @if (k.note) {
+                  <dd class="wl-hint mt-1">{{ k.note }}</dd>
+                }
               </div>
             }
           </dl>
@@ -179,7 +172,7 @@ import { yearSankey } from "./year-sankey";
                           [attr.aria-label]="t().common.editNamed(f.name)"
                           (click)="editFlow(f, f.kind)"
                         >
-                          <svg lucidePencil [size]="17" aria-hidden="true"></svg>
+                          <svg [wlIcon]="icons.Pencil" [size]="17"></svg>
                         </button>
                         <button
                           type="button"
@@ -187,7 +180,7 @@ import { yearSankey } from "./year-sankey";
                           [attr.aria-label]="t().common.deleteNamed(f.name)"
                           (click)="deleteFlow(f)"
                         >
-                          <svg lucideTrash2 [size]="17" aria-hidden="true"></svg>
+                          <svg [wlIcon]="icons.Trash2" [size]="17"></svg>
                         </button>
                       </td>
                     </tr>
@@ -231,7 +224,7 @@ import { yearSankey } from "./year-sankey";
                         [attr.aria-label]="t().common.editNamed(e.name)"
                         (click)="editEvent(e)"
                       >
-                        <svg lucidePencil [size]="17" aria-hidden="true"></svg>
+                        <svg [wlIcon]="icons.Pencil" [size]="17"></svg>
                       </button>
                       <button
                         type="button"
@@ -239,7 +232,7 @@ import { yearSankey } from "./year-sankey";
                         [attr.aria-label]="t().common.deleteNamed(e.name)"
                         (click)="deleteEvent(e)"
                       >
-                        <svg lucideTrash2 [size]="17" aria-hidden="true"></svg>
+                        <svg [wlIcon]="icons.Trash2" [size]="17"></svg>
                       </button>
                     </td>
                   </tr>
@@ -280,6 +273,7 @@ import { yearSankey } from "./year-sankey";
   `,
 })
 export class CashflowPage {
+  protected readonly icons = { Pencil, Plus, Trash2 };
   protected readonly store = inject(PlanStore);
   protected readonly i18n = inject(I18n);
   protected readonly fmt = inject(Format);
@@ -324,13 +318,25 @@ export class CashflowPage {
     const y = this.year();
     if (!y) return [];
     const c = this.t().cashflow;
+    // Saved out of the budget (own savings flows and the PPK withheld from pay), so the cards add up to
+    // the income; what the employer pays into PPK on top is named apart.
+    const fromBudget = y.income
+      .sub(y.taxes)
+      .sub(y.expenses)
+      .sub(y.debtService)
+      .add(y.events)
+      .sub(y.netCashFlow);
+    const onTop = y.saved.sub(fromBudget);
+    const note = onTop.isPositive()
+      ? c.savedOnTop(this.fmt.money(onTop, undefined, { whole: true }))
+      : "";
     return [
-      { label: c.kpiIncome, value: y.income, negative: false },
-      { label: c.kpiTaxes, value: y.taxes, negative: false },
-      { label: c.kpiExpenses, value: y.expenses, negative: false },
-      { label: c.kpiLoans, value: y.debtService, negative: false },
-      { label: c.kpiSaved, value: y.saved, negative: false },
-      { label: c.kpiNet, value: y.netCashFlow, negative: y.netCashFlow.isNegative() },
+      { label: c.kpiIncome, value: y.income, negative: false, note: "" },
+      { label: c.kpiTaxes, value: y.taxes, negative: false, note: "" },
+      { label: c.kpiExpenses, value: y.expenses, negative: false, note: "" },
+      { label: c.kpiLoans, value: y.debtService, negative: false, note: "" },
+      { label: c.kpiSaved, value: fromBudget, negative: false, note },
+      { label: c.kpiNet, value: y.netCashFlow, negative: y.netCashFlow.isNegative(), note: "" },
     ];
   });
 
@@ -344,7 +350,7 @@ export class CashflowPage {
       this.chartTheme.palette(),
       this.t().cashflow,
       (kind, category) => this.categoryName(kind, category),
-      0.02,
+      0.04,
     );
   });
 

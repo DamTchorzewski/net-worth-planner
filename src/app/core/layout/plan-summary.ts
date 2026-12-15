@@ -8,31 +8,30 @@ import { PlanStore } from "../state/plan.store";
   selector: "wl-plan-summary",
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (kpis(); as k) {
-      <section
-        [attr.aria-label]="t().shell.summary"
-        class="border-b border-line bg-bg/80 px-4 py-2.5 backdrop-blur md:px-8"
-      >
-        <dl
-          class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-2 text-sm lg:justify-end"
-        >
-          <div class="flex items-baseline gap-2">
+    <!-- Always drawn and always one line, so the page below never jumps when the plan loads. -->
+    <section
+      [attr.aria-label]="t().shell.summary"
+      class="min-h-[2.8125rem] border-b border-line bg-bg/80 px-4 py-2.5 backdrop-blur md:px-8"
+    >
+      @if (kpis(); as k) {
+        <dl class="mx-auto flex max-w-7xl items-center gap-x-4 text-sm sm:gap-x-8 lg:justify-end">
+          <div class="flex shrink-0 items-baseline gap-2">
             <dt class="text-ink-2">{{ t().shell.kpiNetWorth }}</dt>
             <dd class="num text-base font-semibold" data-testid="kpi-net-worth">
               {{ k.netWorth }}
             </dd>
           </div>
           @if (k.goal) {
-            <div class="hidden items-baseline gap-2 border-line sm:flex lg:border-l lg:pl-8">
+            <div class="hidden min-w-0 items-baseline gap-2 border-l border-line pl-8 xl:flex">
               <dt class="text-ink-2">{{ t().shell.kpiGoal }}</dt>
-              <dd class="num text-base font-semibold">
+              <dd class="num truncate text-base font-semibold">
                 {{ k.goal }}
                 <span class="font-normal text-ink-2">· {{ k.goalName }}</span>
               </dd>
             </div>
           }
           <div class="flex min-w-0 items-baseline gap-2 border-line lg:border-l lg:pl-8">
-            <dt class="text-ink-2">{{ t().shell.kpiPlan }}</dt>
+            <dt class="sr-only text-ink-2 sm:not-sr-only">{{ t().shell.kpiPlan }}</dt>
             <dd class="flex min-w-0 items-center gap-2 font-semibold">
               <span class="truncate">{{ k.plan }}</span>
               @if (store.sample()) {
@@ -41,8 +40,8 @@ import { PlanStore } from "../state/plan.store";
             </dd>
           </div>
         </dl>
-      </section>
-    }
+      }
+    </section>
   `,
 })
 export class PlanSummary {

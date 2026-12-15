@@ -488,6 +488,26 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* A file input: the browser writes its own text (in the browser's language), the button is ours. */
+  .wl-input[type="file"] {
+    padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+    line-height: 2rem;
+    color: var(--wl-ink-2);
+  }
+
+  .wl-input[type="file"]::file-selector-button {
+    margin-right: 0.75rem;
+    min-height: 2rem;
+    padding: 0 0.75rem;
+    border-radius: calc(var(--radius-control) - 2px);
+    border: 1px solid var(--wl-line-strong);
+    background: var(--wl-surface-2);
+    color: var(--wl-ink);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
   .wl-input[aria-invalid="true"] {
     border-color: var(--wl-negative);
   }

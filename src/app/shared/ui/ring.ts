@@ -10,7 +10,7 @@ let nextId = 0;
   selector: "wl-ring",
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <figure
+    <div
       class="relative mx-auto grid size-44 place-items-center"
       role="img"
       [attr.aria-label]="label()"
@@ -36,11 +36,11 @@ let nextId = 0;
           [attr.stroke-dashoffset]="offset()"
         />
       </svg>
-      <figcaption class="relative text-center" aria-hidden="true">
+      <div class="relative text-center" aria-hidden="true">
         <span class="num block text-4xl font-semibold tracking-tight">{{ value() }}</span>
         <span class="block max-w-28 text-xs text-ink-2">{{ caption() }}</span>
-      </figcaption>
-    </figure>
+      </div>
+    </div>
   `,
   styles: `
     .wl-ring-arc {

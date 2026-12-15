@@ -10,8 +10,27 @@
       content="Privacy-first financial planner: net worth, cash flow, loans, taxes, parallel scenarios and Monte Carlo stress tests, all in your browser."
     />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#F6F7FB" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0A0F1C" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="icon.svg" />
-    <script src="theme-init.js"></script>
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <!-- Applies the stored theme and language before the first paint; its hash is in the CSP
+         (firebase.json), and `pnpm build` fails when the two differ (scripts/postbuild.mjs). -->
+    <script>
+      (function () {
+        var c = null;
+        try {
+          c = localStorage.getItem("wl-theme");
+        } catch (e) {}
+        var d =
+          c === "dark" || (c !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        var r = document.documentElement;
+        r.dataset.theme = d ? "dark" : "light";
+        var p = location.pathname;
+        if (p === "/en" || p.indexOf("/en/") === 0) r.lang = "en";
+      })();
+    </script>
   </head>
   <body>
     <wl-root></wl-root>

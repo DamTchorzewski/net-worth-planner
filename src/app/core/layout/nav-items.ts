@@ -1,33 +1,33 @@
 import {
-  LucideArrowDownUp,
-  LucideArrowLeftRight,
-  LucideDices,
-  LucideGitFork,
-  LucideHandCoins,
-  LucideLandmark,
-  LucideLayoutDashboard,
-  LucideReceipt,
-  LucideSettings,
-  type LucideIcon,
-} from "@lucide/angular";
+  ArrowDownUp,
+  ArrowLeftRight,
+  Dices,
+  GitFork,
+  HandCoins,
+  Landmark,
+  LayoutDashboard,
+  Receipt,
+  Settings,
+} from "lucide";
+import type { IconNode } from "../../shared/ui/icon";
 import type { Messages } from "../i18n/messages.en";
 
 export interface NavItem {
   /** Path without the locale prefix. */
   path: string;
   label: keyof Messages["nav"];
-  icon: LucideIcon;
+  icon: IconNode;
 }
 
 /** The order of the sidebar: today, the model, the futures, then the tools. */
 export const NAV_ITEMS: readonly NavItem[] = [
-  { path: "/", label: "dashboard", icon: LucideLayoutDashboard },
-  { path: "/net-worth", label: "netWorth", icon: LucideLandmark },
-  { path: "/cashflow", label: "cashflow", icon: LucideArrowLeftRight },
-  { path: "/loans", label: "loans", icon: LucideHandCoins },
-  { path: "/taxes", label: "taxes", icon: LucideReceipt },
-  { path: "/scenarios", label: "scenarios", icon: LucideGitFork },
-  { path: "/simulation", label: "simulation", icon: LucideDices },
-  { path: "/data", label: "data", icon: LucideArrowDownUp },
-  { path: "/settings", label: "settings", icon: LucideSettings },
+  { path: "/", label: "dashboard", icon: LayoutDashboard },
+  { path: "/net-worth", label: "netWorth", icon: Landmark },
+  { path: "/cashflow", label: "cashflow", icon: ArrowLeftRight },
+  { path: "/loans", label: "loans", icon: HandCoins },
+  { path: "/taxes", label: "taxes", icon: Receipt },
+  { path: "/scenarios", label: "scenarios", icon: GitFork },
+  { path: "/simulation", label: "simulation", icon: Dices },
+  { path: "/data", label: "data", icon: ArrowDownUp },
+  { path: "/settings", label: "settings", icon: Settings },
 ];

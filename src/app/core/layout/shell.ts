@@ -10,16 +10,8 @@ import { NgTemplateOutlet } from "@angular/common";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
 import { filter } from "rxjs";
-import {
-  LucideDynamicIcon,
-  LucideMenu,
-  LucideMonitor,
-  LucideMoon,
-  LucideShieldCheck,
-  LucideSun,
-  LucideX,
-  type LucideIcon,
-} from "@lucide/angular";
+import { Menu, Monitor, Moon, ShieldCheck, Sun, X } from "lucide";
+import { Icon, type IconNode } from "../../shared/ui/icon";
 import { ConfirmHost } from "../../shared/ui/confirm";
 import { PlanSummary } from "./plan-summary";
 import { Logo } from "../../shared/ui/logo";
@@ -32,6 +24,7 @@ import { NAV_ITEMS } from "./nav-items";
   selector: "wl-shell",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    Icon,
     RouterOutlet,
     NgTemplateOutlet,
     RouterLink,
@@ -39,22 +32,19 @@ import { NAV_ITEMS } from "./nav-items";
     Logo,
     ConfirmHost,
     PlanSummary,
-    LucideDynamicIcon,
-    LucideMenu,
-    LucideX,
-    LucideShieldCheck,
   ],
   templateUrl: "./shell.html",
 })
 export class Shell {
+  protected readonly icons = { Menu, ShieldCheck, X };
   protected readonly i18n = inject(I18n);
   protected readonly theme = inject(Theme);
   protected readonly t = this.i18n.t;
   protected readonly nav = NAV_ITEMS;
-  protected readonly themes: { value: ThemeChoice; icon: LucideIcon }[] = [
-    { value: "system", icon: LucideMonitor },
-    { value: "light", icon: LucideSun },
-    { value: "dark", icon: LucideMoon },
+  protected readonly themes: { value: ThemeChoice; icon: IconNode }[] = [
+    { value: "system", icon: Monitor },
+    { value: "light", icon: Sun },
+    { value: "dark", icon: Moon },
   ];
   protected readonly otherLocaleUrl = computed(() =>
     urlInLocale(this.i18n.url(), this.i18n.otherLocale()),

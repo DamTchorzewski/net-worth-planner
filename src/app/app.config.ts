@@ -1,5 +1,6 @@
 import {
   type ApplicationConfig,
+  isDevMode,
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
 } from "@angular/core";
@@ -10,6 +11,7 @@ import {
   withInMemoryScrolling,
   withViewTransitions,
 } from "@angular/router";
+import { provideServiceWorker } from "@angular/service-worker";
 import { provideEchartsCore } from "ngx-echarts";
 import { routes } from "./app.routes";
 import { PageTitleStrategy } from "./core/i18n/page-title";
@@ -28,6 +30,11 @@ export const appConfig: ApplicationConfig = {
     // ECharts loads on the first chart, not with the app (docs/frontend.md, Charts).
     provideEchartsCore({
       echarts: () => import("./shared/charts/echarts-setup").then((m) => m.default),
+    }),
+    // Offline after the first visit (docs/architecture.md, PWA); off in `ng serve`.
+    provideServiceWorker("ngsw-worker.js", {
+      enabled: !isDevMode(),
+      registrationStrategy: "registerWhenStable:30000",
     }),
   ],
 };

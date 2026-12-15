@@ -16,7 +16,8 @@ import {
   liabilityBalanceOn,
   amortise,
 } from "@engine/index";
-import { LucidePencil, LucidePlus, LucideTrash2 } from "@lucide/angular";
+import { Pencil, Plus, Trash2 } from "lucide";
+import { Icon } from "../../shared/ui/icon";
 import { NbpRates } from "../../core/fx/nbp";
 import { Format } from "../../core/format/format";
 import { I18n } from "../../core/i18n/i18n";
@@ -37,6 +38,7 @@ import { LiabilityForm } from "./liability-form";
   selector: "wl-net-worth-page",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    Icon,
     PageHeader,
     Dialog,
     AssetForm,
@@ -45,17 +47,14 @@ import { LiabilityForm } from "./liability-form";
     TextField,
     SelectField,
     RouterLink,
-    LucidePlus,
-    LucidePencil,
-    LucideTrash2,
   ],
   template: `
     <wl-page-header [title]="t().pages.netWorth.title" [lead]="t().pages.netWorth.lead">
       <button type="button" class="wl-button" (click)="editAsset(null)">
-        <svg lucidePlus [size]="18" aria-hidden="true"></svg>{{ t().netWorth.addAsset }}
+        <svg [wlIcon]="icons.Plus" [size]="18"></svg>{{ t().netWorth.addAsset }}
       </button>
       <button type="button" class="wl-button-quiet" (click)="editLiability(null)">
-        <svg lucidePlus [size]="18" aria-hidden="true"></svg>{{ t().netWorth.addLiability }}
+        <svg [wlIcon]="icons.Plus" [size]="18"></svg>{{ t().netWorth.addLiability }}
       </button>
     </wl-page-header>
 
@@ -135,7 +134,7 @@ import { LiabilityForm } from "./liability-form";
                           [attr.aria-label]="t().common.editNamed(row.account.name)"
                           (click)="editAsset(row.account)"
                         >
-                          <svg lucidePencil [size]="17" aria-hidden="true"></svg>
+                          <svg [wlIcon]="icons.Pencil" [size]="17"></svg>
                         </button>
                         <button
                           type="button"
@@ -143,7 +142,7 @@ import { LiabilityForm } from "./liability-form";
                           [attr.aria-label]="t().common.deleteNamed(row.account.name)"
                           (click)="deleteAsset(row.account)"
                         >
-                          <svg lucideTrash2 [size]="17" aria-hidden="true"></svg>
+                          <svg [wlIcon]="icons.Trash2" [size]="17"></svg>
                         </button>
                       </td>
                     </tr>
@@ -201,7 +200,7 @@ import { LiabilityForm } from "./liability-form";
                           [attr.aria-label]="t().common.editNamed(row.liability.name)"
                           (click)="editLiability(row.liability)"
                         >
-                          <svg lucidePencil [size]="17" aria-hidden="true"></svg>
+                          <svg [wlIcon]="icons.Pencil" [size]="17"></svg>
                         </button>
                         <button
                           type="button"
@@ -209,7 +208,7 @@ import { LiabilityForm } from "./liability-form";
                           [attr.aria-label]="t().common.deleteNamed(row.liability.name)"
                           (click)="deleteLiability(row.liability)"
                         >
-                          <svg lucideTrash2 [size]="17" aria-hidden="true"></svg>
+                          <svg [wlIcon]="icons.Trash2" [size]="17"></svg>
                         </button>
                       </td>
                     </tr>
@@ -335,7 +334,7 @@ import { LiabilityForm } from "./liability-form";
                           "
                           (click)="deleteRate($index)"
                         >
-                          <svg lucideTrash2 [size]="17" aria-hidden="true"></svg>
+                          <svg [wlIcon]="icons.Trash2" [size]="17"></svg>
                         </button>
                       </td>
                     </tr>
@@ -429,6 +428,7 @@ import { LiabilityForm } from "./liability-form";
   `,
 })
 export class NetWorthPage {
+  protected readonly icons = { Pencil, Plus, Trash2 };
   protected readonly store = inject(PlanStore);
   protected readonly i18n = inject(I18n);
   protected readonly fmt = inject(Format);
