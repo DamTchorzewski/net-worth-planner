@@ -5,11 +5,10 @@ Net worth, cash flow, loans and Polish 2026 taxes, scenario paths on one chart a
 
 <p align="center">
   <a href="https://github.com/DamTchorzewski/net-worth-planner/actions/workflows/deploy.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/DamTchorzewski/net-worth-planner/deploy.yml?branch=main&style=flat&label=CI"></a>
-  <a href="https://github.com/DamTchorzewski/net-worth-planner/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/DamTchorzewski/net-worth-planner?style=flat&color=7c6cff&include_prereleases"></a>
+  <a href="https://github.com/DamTchorzewski/net-worth-planner/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/DamTchorzewski/net-worth-planner?style=flat&color=7c6cff"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-7c6cff?style=flat"></a>
   <a href="https://angular.dev"><img alt="Angular 22" src="https://img.shields.io/badge/Angular-22-7c6cff?style=flat"></a>
-  <a href="https://www.typescriptlang.org"><img alt="TypeScript 6" src="https://img.shields.io/badge/TypeScript-6-7c6cff?style=flat"></a>
-  <a href="https://echarts.apache.org"><img alt="ECharts 6" src="https://img.shields.io/badge/ECharts-6-7c6cff?style=flat"></a>
+  <a href="https://web.dev/explore/progressive-web-apps"><img alt="PWA: installable, offline" src="https://img.shields.io/badge/PWA-installable%2C%20offline-7c6cff?style=flat"></a>
   <a href="https://wealthlab.damreboot.pl"><img alt="Live demo" src="https://img.shields.io/badge/demo-wealthlab.damreboot.pl-7c6cff?style=flat"></a>
 </p>
 
@@ -17,9 +16,8 @@ Net worth, cash flow, loans and Polish 2026 taxes, scenario paths on one chart a
   <img src="docs/images/hero.gif" alt="The overview of the sample household with four paths, a path picked in the switcher, the stress test running 10 000 paths, the year's cash flow as a Sankey and the overview again in the light theme" width="860">
 </p>
 
-> **Status:** feature-complete for `v1.0.0` on `develop` (2026-12-15), private until the release. The live demo,
-> [wealthlab.damreboot.pl](https://wealthlab.damreboot.pl), goes up with the release; what works and what is left
-> is in [docs/status.md](docs/status.md). WealthLab is a planning tool, not financial advice.
+> **Status:** `v1.0.0` (2026-12-16), live at [wealthlab.damreboot.pl](https://wealthlab.damreboot.pl); what works
+> and what is left is in [docs/status.md](docs/status.md). WealthLab is a planning tool, not financial advice.
 
 ## Features
 
@@ -42,7 +40,9 @@ Net worth, cash flow, loans and Polish 2026 taxes, scenario paths on one chart a
 - **Private and offline**: IndexedDB on your device, a CSP that allows no other origin, an installable app that
   works offline after the first visit; Polish and English, light and dark, tested for WCAG 2.2 AA.
 
-How it compares (2026-12-15; prices and plans change, check the products' sites):
+## How it compares
+
+Checked on the vendors' pages on 2026-12-15; prices and plans change, so check their sites.
 
 |                     | WealthLab                       | ProjectionLab                                | Monarch                   |
 | ------------------- | ------------------------------- | -------------------------------------------- | ------------------------- |
@@ -53,6 +53,51 @@ How it compares (2026-12-15; prices and plans change, check the products' sites)
 | Scenario comparison | up to four paths on one chart   | What-If Scenarios and Compare Mode (Premium) | not listed                |
 | Bank data           | statements imported as files    | not listed                                   | live bank connections     |
 | Polish taxes        | 2026 rules, IKE/IKZE/PPK, Belka | not listed                                   | not listed                |
+
+## About
+
+This repository, `net-worth-planner`, is the source of WealthLab, a privacy-first financial planner that runs
+entirely in the browser: there is no server, no account and no tracking, and the plan never leaves your device
+unless you export it ([docs/privacy.md](docs/privacy.md)).
+
+- **Local-first**: the Content-Security-Policy allows no other origin, and the end-to-end tests fail on any request
+  that leaves the app.
+- **Exact money**: ledgers, loan schedules and taxes use decimal arithmetic, checked against worked examples to the
+  cent; only the Monte Carlo paths use floating point ([ADR 0002](docs/adr/0002-decimal-money-float-simulation.md)).
+- **Two languages**: Polish at `/`, English at `/en`.
+
+## Tech stack
+
+|         |                                                                                            |
+| ------- | ------------------------------------------------------------------------------------------ |
+| Stack   | Angular 22 (zoneless, signals, standalone), TypeScript 6, NgRx SignalStore                 |
+| UI      | Tailwind CSS 4 with own tokens, native elements + Angular CDK, Lucide icons, ECharts 6     |
+| Engine  | framework-free TypeScript in `engine/`: decimal.js, Zod, seeded Monte Carlo in Web Workers |
+| Data    | IndexedDB, Argon2id + AES-GCM (WebCrypto) for encrypted backups, Angular service worker    |
+| Tests   | Vitest, fast-check, Playwright, axe-core                                                   |
+| Hosting | Firebase Hosting (static, no back end)                                                     |
+
+Code, comments, documentation and commits are in English; the app speaks Polish and English.
+
+## Screenshots
+
+Each shot follows your GitHub theme (light or dark).
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/overview-dark.png"><img src="docs/images/screenshots/overview-light.png" alt="The overview: the sample banner, the path switcher, the projection with the P10–P90 band and the chance of success" width="49%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/simulation-dark.png"><img src="docs/images/screenshots/simulation-light.png" alt="The stress test: run settings, the chance of success, the fan chart and the four stress tests" width="49%"></picture>
+</p>
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/scenarios-dark.png"><img src="docs/images/screenshots/scenarios-light.png" alt="Scenarios: four paths on one chart and the difference table" width="49%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/cashflow-dark.png"><img src="docs/images/screenshots/cashflow-light.png" alt="Cash flow: the year's figures and the Sankey diagram" width="49%"></picture>
+</p>
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/mobile-overview-dark.png"><img src="docs/images/screenshots/mobile-overview-light.png" alt="The overview on a phone" width="24%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/mobile-simulation-dark.png"><img src="docs/images/screenshots/mobile-simulation-light.png" alt="The stress test on a phone" width="24%"></picture>
+</p>
+
+The shots and the GIF are the production build with the invented sample household (`node scripts/screenshots.mjs`,
+`node scripts/hero.mjs`); every page in both themes is in [docs/images/screenshots/](docs/images/screenshots/).
 
 ## Quick start
 
@@ -66,50 +111,6 @@ pnpm dev        # http://localhost:4200
 ```
 
 Requirements: Node 24 (`.nvmrc`; at least 22.22.3) and pnpm 11.18.0 (`packageManager`).
-
-## About
-
-WealthLab is a privacy-first financial planner that runs entirely in the browser: there is no server, no account and
-no tracking, and the plan never leaves your device unless you export it ([docs/privacy.md](docs/privacy.md)).
-
-- **Local-first**: the Content-Security-Policy allows no other origin, and the end-to-end tests fail on any request
-  that leaves the app.
-- **Exact money**: ledgers, loan schedules and taxes use decimal arithmetic, checked against worked examples to the
-  cent; only the Monte Carlo paths use floating point ([ADR 0002](docs/adr/0002-decimal-money-float-simulation.md)).
-- **Two languages**: Polish at `/`, English at `/en`.
-
-## Tech stack
-
-|         |                                                                                                 |
-| ------- | ----------------------------------------------------------------------------------------------- |
-| Stack   | Angular 22 (zoneless, signals, standalone), TypeScript 6, NgRx SignalStore                      |
-| UI      | Tailwind CSS 4 with own tokens, native elements + Angular CDK, Lucide icons, ECharts 6          |
-| Engine  | framework-free TypeScript in `engine/`: decimal.js, Zod, seeded Monte Carlo in Web Workers      |
-| Data    | IndexedDB (Dexie), Argon2id + AES-GCM (WebCrypto) for encrypted backups, Angular service worker |
-| Tests   | Vitest, fast-check, Playwright, axe-core                                                        |
-| Hosting | Firebase Hosting (static, no back end)                                                          |
-
-Code, comments, documentation and commits are in English; the app speaks Polish and English.
-
-## Screenshots
-
-<p align="center">
-  <img src="docs/images/screenshots/overview-light.png" alt="The overview in the light theme: the sample banner, the path switcher, the projection with the P10–P90 band and the chance of success" width="49%">
-  <img src="docs/images/screenshots/simulation-dark.png" alt="The stress test in the dark theme: run settings, the chance of success, the fan chart and the four stress tests" width="49%">
-</p>
-<p align="center">
-  <img src="docs/images/screenshots/scenarios-light.png" alt="Scenarios in the light theme: four paths on one chart and the difference table" width="49%">
-  <img src="docs/images/screenshots/cashflow-dark.png" alt="Cash flow in the dark theme: the year's figures and the Sankey diagram" width="49%">
-</p>
-<p align="center">
-  <img src="docs/images/screenshots/mobile-overview-light.png" alt="The overview on a phone, light theme" width="24%">
-  <img src="docs/images/screenshots/mobile-overview-dark.png" alt="The overview on a phone, dark theme" width="24%">
-  <img src="docs/images/screenshots/mobile-simulation-light.png" alt="The stress test on a phone, light theme" width="24%">
-  <img src="docs/images/screenshots/mobile-simulation-dark.png" alt="The stress test on a phone, dark theme" width="24%">
-</p>
-
-The shots and the GIF are the production build with the invented sample household (`node scripts/screenshots.mjs`,
-`node scripts/hero.mjs`); every page in both themes is in [docs/images/screenshots/](docs/images/screenshots/).
 
 ## Scripts
 
@@ -141,8 +142,6 @@ tests/e2e/           Playwright tests
 scripts/             postbuild, deploy, health, release package
 docs/                documentation and ADRs
 ```
-
-## Architecture
 
 The layers (pages, store, engine, workers, storage) and the rules between them are in
 [docs/architecture.md](docs/architecture.md); every structural choice has a record in [docs/adr/](docs/adr/).
