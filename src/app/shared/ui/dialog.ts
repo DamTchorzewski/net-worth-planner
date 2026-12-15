@@ -6,7 +6,8 @@ import {
   output,
   viewChild,
 } from "@angular/core";
-import { LucideX } from "@lucide/angular";
+import { X } from "lucide";
+import { Icon } from "./icon";
 
 /**
  * A modal dialog on the native <dialog>: named by its title, focus moves in on open, Escape closes,
@@ -15,7 +16,7 @@ import { LucideX } from "@lucide/angular";
 @Component({
   selector: "wl-dialog",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LucideX],
+  imports: [Icon],
   template: `
     <dialog
       #dialog
@@ -31,7 +32,7 @@ import { LucideX } from "@lucide/angular";
           [attr.aria-label]="closeLabel()"
           (click)="close()"
         >
-          <svg lucideX [size]="20"></svg>
+          <svg [wlIcon]="icons.X" [size]="20"></svg>
         </button>
       </div>
       <div class="max-h-[75dvh] overflow-y-auto px-5 py-4"><ng-content /></div>
@@ -39,6 +40,7 @@ import { LucideX } from "@lucide/angular";
   `,
 })
 export class Dialog {
+  protected readonly icons = { X };
   private static next = 0;
   readonly title = input.required<string>();
   readonly closeLabel = input.required<string>();

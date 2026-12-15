@@ -6,12 +6,8 @@ import { BASELINE, type PlanPath, PlanStore } from "../../core/state/plan.store"
 import { pathsChart } from "../scenarios/paths-chart";
 import { Chart } from "../../shared/charts/chart";
 import { ChartTheme } from "../../shared/charts/chart-theme";
-import {
-  LucideOctagonAlert,
-  LucidePlus,
-  LucideShieldCheck,
-  LucideTriangleAlert,
-} from "@lucide/angular";
+import { OctagonAlert, Plus, ShieldCheck, TriangleAlert } from "lucide";
+import { Icon } from "../../shared/ui/icon";
 import { Simulation } from "../../core/simulation/simulation";
 import { type ChartPin, lineChart, sankeyChart } from "../../shared/charts/options";
 import { Ring } from "../../shared/ui/ring";
@@ -22,16 +18,7 @@ import { PageHeader } from "../../shared/ui/page-header";
 @Component({
   selector: "wl-dashboard-page",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    PageHeader,
-    Chart,
-    RouterLink,
-    Ring,
-    LucidePlus,
-    LucideShieldCheck,
-    LucideTriangleAlert,
-    LucideOctagonAlert,
-  ],
+  imports: [Icon, PageHeader, Chart, RouterLink, Ring],
   template: `
     <wl-page-header [title]="t().pages.dashboard.title" [lead]="t().pages.dashboard.lead" />
 
@@ -93,7 +80,7 @@ import { PageHeader } from "../../shared/ui/page-header";
             }
             @if (store.canFork()) {
               <a class="wl-switcher-item" [routerLink]="i18n.link('/scenarios')">
-                <svg lucidePlus [size]="16" aria-hidden="true"></svg>
+                <svg [wlIcon]="icons.Plus" [size]="16"></svg>
                 {{ t().dashboard.addPath }}
               </a>
             }
@@ -286,13 +273,13 @@ import { PageHeader } from "../../shared/ui/page-header";
                         >
                           @switch (r.verdict) {
                             @case ("safe") {
-                              <svg lucideShieldCheck [size]="16" aria-hidden="true"></svg>
+                              <svg [wlIcon]="icons.ShieldCheck" [size]="16"></svg>
                             }
                             @case ("caution") {
-                              <svg lucideTriangleAlert [size]="16" aria-hidden="true"></svg>
+                              <svg [wlIcon]="icons.TriangleAlert" [size]="16"></svg>
                             }
                             @default {
-                              <svg lucideOctagonAlert [size]="16" aria-hidden="true"></svg>
+                              <svg [wlIcon]="icons.OctagonAlert" [size]="16"></svg>
                             }
                           }
                           {{ t().simulation.verdicts[r.verdict] }}
@@ -436,6 +423,7 @@ import { PageHeader } from "../../shared/ui/page-header";
   `,
 })
 export class DashboardPage {
+  protected readonly icons = { OctagonAlert, Plus, ShieldCheck, TriangleAlert };
   protected readonly store = inject(PlanStore);
   protected readonly i18n = inject(I18n);
   protected readonly fmt = inject(Format);

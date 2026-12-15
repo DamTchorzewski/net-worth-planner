@@ -47,7 +47,7 @@ only), self-hosted variable fonts, Latin and Latin Extended only (Polish). Scale
 - A skip link, one `<h1>` per page (`wl-page-header`), a footer with the local-only note and the
   not-advice disclaimer on every page.
 - Theme: system, light or dark, stored in `localStorage` and applied before the first paint by
-  `public/theme-init.js` (an external file, so the CSP needs no inline script).
+  an inline script in `src/index.html`, allowed by its SHA-256 hash in the CSP (the build checks the hash).
 
 ## Simulation
 

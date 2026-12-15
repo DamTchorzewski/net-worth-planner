@@ -1,11 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { type AssetKind, DEFAULT_VOLATILITY, type ReturnModel } from "@engine/index";
-import {
-  LucideDices,
-  LucideOctagonAlert,
-  LucideShieldCheck,
-  LucideTriangleAlert,
-} from "@lucide/angular";
+import { Dices, OctagonAlert, ShieldCheck, TriangleAlert } from "lucide";
+import { Icon } from "../../shared/ui/icon";
 import { Format } from "../../core/format/format";
 import { I18n } from "../../core/i18n/i18n";
 import { type SimulationResult, Simulation } from "../../core/simulation/simulation";
@@ -23,17 +19,7 @@ const PATH_COUNTS = ["1000", "5000", "10000"];
 @Component({
   selector: "wl-simulation-page",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    PageHeader,
-    Chart,
-    Ring,
-    SelectField,
-    TextField,
-    LucideDices,
-    LucideShieldCheck,
-    LucideTriangleAlert,
-    LucideOctagonAlert,
-  ],
+  imports: [Icon, PageHeader, Chart, Ring, SelectField, TextField],
   template: `
     <wl-page-header [title]="t().pages.simulation.title" [lead]="t().pages.simulation.lead" />
 
@@ -42,7 +28,7 @@ const PATH_COUNTS = ["1000", "5000", "10000"];
     } @else {
       <div class="grid grid-cols-1 gap-6 xl:grid-cols-[21rem_minmax(0,1fr)]">
         <form
-          class="wl-panel flex flex-col gap-4 self-start p-5"
+          class="wl-panel flex flex-col gap-4 self-start p-5 xl:col-start-1 xl:row-start-1"
           aria-labelledby="sim-settings"
           (submit)="$event.preventDefault(); run()"
         >
@@ -90,7 +76,7 @@ const PATH_COUNTS = ["1000", "5000", "10000"];
             class="wl-button wl-button-hero justify-center"
             [disabled]="sim.running()"
           >
-            <svg lucideDices [size]="18" aria-hidden="true"></svg>
+            <svg [wlIcon]="icons.Dices" [size]="18"></svg>
             {{ sim.running() ? s().running : s().run(fmt.decimal(+count(), 0)) }}
           </button>
           <p role="status" class="min-h-5 text-sm text-ink-2" data-testid="sim-status">
@@ -104,7 +90,9 @@ const PATH_COUNTS = ["1000", "5000", "10000"];
           </p>
         </form>
 
-        <div class="flex min-w-0 flex-col gap-6">
+        <!-- Results on the right; on wide screens the assumptions stay under the form, so the results
+             arriving never push them away. -->
+        <div class="flex min-w-0 flex-col gap-6 xl:col-start-2 xl:row-span-2 xl:row-start-1">
           @if (result(); as r) {
             <section
               aria-labelledby="sim-result"
@@ -215,13 +203,13 @@ const PATH_COUNTS = ["1000", "5000", "10000"];
                       >
                         @switch (c.verdict) {
                           @case ("safe") {
-                            <svg lucideShieldCheck [size]="16" aria-hidden="true"></svg>
+                            <svg [wlIcon]="icons.ShieldCheck" [size]="16"></svg>
                           }
                           @case ("caution") {
-                            <svg lucideTriangleAlert [size]="16" aria-hidden="true"></svg>
+                            <svg [wlIcon]="icons.TriangleAlert" [size]="16"></svg>
                           }
                           @default {
-                            <svg lucideOctagonAlert [size]="16" aria-hidden="true"></svg>
+                            <svg [wlIcon]="icons.OctagonAlert" [size]="16"></svg>
                           }
                         }
                         {{ s().verdicts[c.verdict] }}
@@ -239,46 +227,50 @@ const PATH_COUNTS = ["1000", "5000", "10000"];
           } @else {
             <p role="status" class="wl-panel p-5 text-ink-2">{{ t().dashboard.mcPending }}</p>
           }
-
-          <section aria-labelledby="assumptions-title" class="wl-panel p-5 text-sm">
-            <h2 id="assumptions-title" class="text-lg font-semibold">{{ s().assumptionsTitle }}</h2>
-            <p class="mt-2 max-w-prose text-ink-2">{{ s().assumptionsBody }}</p>
-            <h3 class="mt-4 font-semibold">{{ s().volatilityTitle }}</h3>
-            <div
-              class="mt-2 overflow-x-auto"
-              tabindex="0"
-              role="region"
-              [attr.aria-label]="s().volatilityTitle"
-            >
-              <table class="wl-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{{ t().common.name }}</th>
-                    <th scope="col" class="num">{{ s().expected }}</th>
-                    <th scope="col" class="num">{{ s().volatility }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (a of accounts(); track a.id) {
-                    <tr>
-                      <th scope="row" class="font-normal">
-                        {{ a.name }} <span class="text-ink-2">({{ a.kind }})</span>
-                      </th>
-                      <td class="num">{{ fmt.percent(a.expected) }}</td>
-                      <td class="num">{{ fmt.percent(a.volatility) }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-            <p class="mt-4 font-semibold">{{ s().notAdvice }}</p>
-          </section>
         </div>
+
+        <section
+          aria-labelledby="assumptions-title"
+          class="wl-panel min-w-0 self-start p-5 text-sm xl:col-start-1 xl:row-start-2"
+        >
+          <h2 id="assumptions-title" class="text-lg font-semibold">{{ s().assumptionsTitle }}</h2>
+          <p class="mt-2 max-w-prose text-ink-2">{{ s().assumptionsBody }}</p>
+          <h3 class="mt-4 font-semibold">{{ s().volatilityTitle }}</h3>
+          <div
+            class="mt-2 overflow-x-auto"
+            tabindex="0"
+            role="region"
+            [attr.aria-label]="s().volatilityTitle"
+          >
+            <table class="wl-table">
+              <thead>
+                <tr>
+                  <th scope="col">{{ t().common.name }}</th>
+                  <th scope="col" class="num">{{ s().expected }}</th>
+                  <th scope="col" class="num">{{ s().volatility }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (a of accounts(); track a.id) {
+                  <tr>
+                    <th scope="row" class="font-normal">
+                      {{ a.name }} <span class="text-ink-2">({{ a.kind }})</span>
+                    </th>
+                    <td class="num">{{ fmt.percent(a.expected) }}</td>
+                    <td class="num">{{ fmt.percent(a.volatility) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="mt-4 font-semibold">{{ s().notAdvice }}</p>
+        </section>
       </div>
     }
   `,
 })
 export class SimulationPage {
+  protected readonly icons = { Dices, OctagonAlert, ShieldCheck, TriangleAlert };
   protected readonly store = inject(PlanStore);
   protected readonly sim = inject(Simulation);
   protected readonly i18n = inject(I18n);

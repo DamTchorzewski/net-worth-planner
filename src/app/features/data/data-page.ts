@@ -7,6 +7,7 @@ import {
   signal,
 } from "@angular/core";
 import {
+  anonymise,
   BANK_PRESETS,
   type BankPreset,
   type ColumnMap,
@@ -30,7 +31,8 @@ import {
   type StatementSummary,
   summarizeStatement,
 } from "@engine/index";
-import { LucideCopy, LucideDownload, LucideLock, LucideUpload } from "@lucide/angular";
+import { Copy, Download, Lock, Upload } from "lucide";
+import { Icon } from "../../shared/ui/icon";
 import { Format } from "../../core/format/format";
 import { I18n } from "../../core/i18n/i18n";
 import { Clock } from "../../core/state/clock";
@@ -58,15 +60,7 @@ interface StatementRow {
 @Component({
   selector: "wl-data-page",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    PageHeader,
-    TextField,
-    SelectField,
-    LucideDownload,
-    LucideUpload,
-    LucideLock,
-    LucideCopy,
-  ],
+  imports: [Icon, PageHeader, TextField, SelectField],
   template: `
     <wl-page-header [title]="t().pages.data.title" [lead]="t().pages.data.lead" />
     <p class="wl-hint -mt-4 mb-6">{{ d().privacy }}</p>
@@ -112,7 +106,7 @@ interface StatementRow {
         <p class="text-sm text-ink-2">{{ d().exportLead }}</p>
         <div class="flex flex-wrap gap-3">
           <button type="button" class="wl-button" (click)="downloadJson()">
-            <svg lucideDownload [size]="18" aria-hidden="true"></svg>
+            <svg [wlIcon]="icons.Download" [size]="18"></svg>
             {{ d().exportJson }}
           </button>
           <button type="button" class="wl-button-quiet" (click)="downloadCsv()">
@@ -126,7 +120,7 @@ interface StatementRow {
           (submit)="$event.preventDefault(); encrypt()"
         >
           <h3 id="encrypt-title" class="flex items-center gap-2 font-semibold">
-            <svg lucideLock [size]="16" aria-hidden="true"></svg>
+            <svg [wlIcon]="icons.Lock" [size]="16"></svg>
             {{ d().encryptTitle }}
           </h3>
           <p class="text-sm text-ink-2">{{ d().encryptLead }}</p>
@@ -186,6 +180,28 @@ interface StatementRow {
         <div class="mt-3 flex flex-col gap-3 border-t border-line pt-4">
           <h3 class="font-semibold">{{ d().shareTitle }}</h3>
           <p class="text-sm text-ink-2">{{ d().shareLead }}</p>
+          <label class="flex min-h-10 items-center gap-3">
+            <input
+              type="checkbox"
+              class="size-5 accent-(--wl-accent)"
+              name="anonymous"
+              [checked]="anonymous()"
+              (change)="anonymous.set($any($event.target).checked); link.set(null)"
+            />
+            <span
+              ><span class="font-semibold">{{ d().anonymous }}</span>
+              <span class="block text-sm text-ink-2">{{ d().anonymousHint }}</span></span
+            >
+          </label>
+          @if (anonymous()) {
+            <wl-text-field
+              name="anonymous-base"
+              inputmode="decimal"
+              [label]="d().anonymousBase"
+              [error]="baseError()"
+              [(value)]="anonymousBase"
+            />
+          }
           <button type="button" class="wl-button-quiet self-start" (click)="createLink()">
             {{ d().shareCreate }}
           </button>
@@ -201,7 +217,7 @@ interface StatementRow {
             </label>
             <div class="flex items-center gap-3 text-sm text-ink-2">
               <button type="button" class="wl-button-quiet" (click)="copyLink(l)">
-                <svg lucideCopy [size]="16" aria-hidden="true"></svg>
+                <svg [wlIcon]="icons.Copy" [size]="16"></svg>
                 {{ d().shareCopy }}
               </button>
               <span>{{
@@ -317,7 +333,7 @@ interface StatementRow {
               [disabled]="picked().size === 0"
               (click)="addFlows(s)"
             >
-              <svg lucideUpload [size]="18" aria-hidden="true"></svg>
+              <svg [wlIcon]="icons.Upload" [size]="18"></svg>
               {{ d().addFlows(picked().size) }}
             </button>
           </div>
@@ -327,6 +343,7 @@ interface StatementRow {
   `,
 })
 export class DataPage {
+  protected readonly icons = { Copy, Download, Lock, Upload };
   protected readonly store = inject(PlanStore);
   protected readonly i18n = inject(I18n);
   protected readonly fmt = inject(Format);
@@ -362,6 +379,15 @@ export class DataPage {
 
   protected readonly link = signal<string | null>(null);
   protected readonly copied = signal(false);
+  /** Share a version with generic names and amounts scaled to `anonymousBase`. */
+  protected readonly anonymous = signal(false);
+  protected readonly anonymousBase = signal("100000");
+  protected readonly baseError = computed(() =>
+    /^\d{1,12}([.,]\d{1,2})?$/.test(this.anonymousBase().replace(/\s/g, "")) &&
+    Number(this.anonymousBase().replace(/\s/g, "").replace(",", ".")) > 0
+      ? ""
+      : this.d().anonymousBaseError,
+  );
 
   protected readonly bank = signal<BankPreset>("auto");
   protected readonly bankOptions = computed(() =>
@@ -610,7 +636,16 @@ export class DataPage {
   protected async createLink(): Promise<void> {
     const h = this.store.household();
     if (!h) return;
-    const fragment = await shareFragment(h);
+    if (this.anonymous() && this.baseError()) return;
+    const shared = this.anonymous()
+      ? anonymise(
+          h,
+          this.anonymousBase().replace(/\s/g, "").replace(",", "."),
+          this.clock.today(),
+          this.d().anonymousLabels,
+        )
+      : h;
+    const fragment = await shareFragment(shared);
     this.copied.set(false);
     this.link.set(`${location.origin}${this.i18n.link("/data")}#${fragment}`);
   }

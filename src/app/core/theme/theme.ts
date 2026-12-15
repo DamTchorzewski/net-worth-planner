@@ -6,7 +6,7 @@ export const THEME_KEY = "wl-theme";
 
 /**
  * Light, dark or the system setting. The choice is a local preference (localStorage, no cookie);
- * `public/theme-init.js` applies it before the first paint so the page never flashes.
+ * an inline script in `src/index.html` applies it before the first paint so the page never flashes.
  */
 @Injectable({ providedIn: "root" })
 export class Theme {
