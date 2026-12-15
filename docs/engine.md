@@ -70,6 +70,19 @@ the path sees (references to removed accounts are cleared); `scenarioUpsert`, `s
 at the end of the plan, and every year the lead changes (`crossings`). The sample household has three
 paths: overpaying the mortgage, investing 3 000 more a month, and the 12 % lump sum with a sabbatical.
 
+## Monte Carlo (`engine/montecarlo/`)
+
+[ADR 0008](adr/0008-monte-carlo-model.md). `simInput` turns a path and its projection into numbers;
+`simulate(input, {seed, model, from, to})` runs a slice of paths into a `Float64Array` (net worth by
+year) and the year money ran out; `summarize` joins slices into P10/P25/P50/P75/P90 by year, the worst
+path, the share of paths whose money lasts, the chance of reaching the first goal in its year and the
+median year money runs out. `stressCases` builds the four stress tests; `verdict` maps a share of
+holding paths to safe, caution or at risk. Volatilities and correlations are in `defaults.ts`.
+
+Tests: normal and t draws have the expected moments, the correlation factorises, zero volatility
+reproduces the projection, slices give identical results in any order, percentiles are ordered,
+a plan that overspends fails, 10 000 paths × 50 years with fat tails run in under 3 s on one thread.
+
 ## Tests
 
 `pnpm test:engine` (watch) or `pnpm test`. Each module has worked examples whose numbers come from

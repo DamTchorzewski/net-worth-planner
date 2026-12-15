@@ -13,6 +13,8 @@ the date and the reason. A changed decision gets a new record; the old one only 
 | 0004 | [Typed message files and a locale prefix in the URL](adr/0004-typed-messages-and-locale-urls.md)                 | accepted |
 | 0005 | [Native elements and the Angular CDK instead of a component library](adr/0005-native-elements-and-cdk-for-ui.md) | accepted |
 | 0006 | [Tax rules as plugins per country and year](adr/0006-tax-plugins-per-country-and-year.md)                        | accepted |
+| 0007 | [Scenarios as overlays on the baseline](adr/0007-scenarios-as-overlays.md)                                       | accepted |
+| 0008 | [Monte Carlo on top of the deterministic plan](adr/0008-monte-carlo-model.md)                                    | accepted |
 
 ## Other decisions
 
