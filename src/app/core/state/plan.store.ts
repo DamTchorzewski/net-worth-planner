@@ -13,6 +13,16 @@ import {
   type OneOffEvent,
   type Snapshot,
   taxPluginFor,
+  applyScenario,
+  comparePaths,
+  forkScenario,
+  MAX_SCENARIOS,
+  type PathComparison,
+  type Projection,
+  type Scenario,
+  scenarioRemove,
+  scenarioRevert,
+  scenarioUpsert,
 } from "@engine/index";
 import {
   patchState,
@@ -27,6 +37,48 @@ import { PlanDb } from "../storage/plan-db";
 import { Clock } from "./clock";
 
 const PLAN_ID = "main";
+export const BASELINE = "baseline";
+
+type ScenarioCollection = "accounts" | "liabilities" | "flows" | "events";
+
+/** The baseline or one forked path, projected, with its place in the fixed colour order. */
+export interface PlanPath {
+  id: string;
+  name: string;
+  note: string;
+  /** 0 = baseline, 1–3 = paths A–C: colour, line style and marker. */
+  slot: number;
+  household: Household;
+  projection: Projection;
+  /** Against the baseline; null for the baseline itself. */
+  comparison: PathComparison | null;
+  scenario: Scenario | null;
+}
+
+function runProjection(h: Household): Projection {
+  const plugin = taxPluginFor(h);
+  return project(
+    h,
+    plugin
+      ? { tax: (income) => plugin.incomeTax(income, h), capitalGainsRate: plugin.capitalGainsRate }
+      : {},
+  );
+}
+
+/**
+ * Projections keyed by the household they ran on, so editing one path recomputes only that path
+ * (a projection takes about 20 ms; four at once stay under the 100 ms budget of an interaction).
+ */
+const projectionCache = new Map<string, Projection>();
+function cachedProjection(h: Household): Projection {
+  const key = JSON.stringify(h);
+  const hit = projectionCache.get(key);
+  if (hit) return hit;
+  const result = runProjection(h);
+  projectionCache.set(key, result);
+  if (projectionCache.size > 12) projectionCache.delete(projectionCache.keys().next().value!);
+  return result;
+}
 
 interface PlanState {
   household: Household | null;
@@ -36,6 +88,8 @@ interface PlanState {
   saving: boolean;
   /** The plan is the sample household (a first visit or a reset to the sample). */
   sample: boolean;
+  /** The path the overview and the switcher highlight. */
+  selectedPath: string;
 }
 
 /**
@@ -51,6 +105,7 @@ export const PlanStore = signalStore(
     error: null,
     saving: false,
     sample: false,
+    selectedPath: BASELINE,
   }),
   withComputed((store, clock = inject(Clock)) => {
     const today = clock.today();
@@ -60,21 +115,53 @@ export const PlanStore = signalStore(
         const h = store.household();
         return h ? netWorthOn(h, today) : null;
       }),
+      /** The baseline: the plan itself, without its paths. */
       projection: computed(() => {
         const h = store.household();
-        if (!h) return null;
-        const plugin = taxPluginFor(h);
-        return project(
-          h,
-          plugin
-            ? {
-                tax: (income) => plugin.incomeTax(income, h),
-                capitalGainsRate: plugin.capitalGainsRate,
-              }
-            : {},
-        );
+        return h ? cachedProjection({ ...h, scenarios: [] }) : null;
       }),
       currency: computed(() => store.household()?.baseCurrency ?? "PLN"),
+    };
+  }),
+  withComputed((store) => {
+    const paths = computed<PlanPath[]>(() => {
+      const h = store.household();
+      const baseline = store.projection();
+      if (!h || !baseline) return [];
+      const first: PlanPath = {
+        id: BASELINE,
+        name: "",
+        note: "",
+        slot: 0,
+        household: { ...h, scenarios: [] },
+        projection: baseline,
+        comparison: null,
+        scenario: null,
+      };
+      return [
+        first,
+        ...h.scenarios.map((s, i) => {
+          const applied = applyScenario(h, s);
+          const projection = cachedProjection(applied);
+          return {
+            id: s.id,
+            name: s.name,
+            note: s.note,
+            slot: i + 1,
+            household: applied,
+            projection,
+            comparison: comparePaths(baseline, projection),
+            scenario: s,
+          };
+        }),
+      ];
+    });
+    return {
+      paths,
+      canFork: computed(() => (store.household()?.scenarios.length ?? 0) < MAX_SCENARIOS),
+      selected: computed(
+        () => paths().find((p) => p.id === store.selectedPath()) ?? paths()[0] ?? null,
+      ),
     };
   }),
   withMethods((store, db = inject(PlanDb), clock = inject(Clock), i18n = inject(I18n)) => {
@@ -149,6 +236,61 @@ export const PlanStore = signalStore(
       },
       removeEvent(id: string): void {
         set((h) => ({ ...h, events: h.events.filter((e) => e.id !== id) }));
+      },
+      selectPath(id: string): void {
+        patchState(store, { selectedPath: id });
+      },
+      /** Forks a new path from the baseline; returns its id, or null at the limit. */
+      forkPath(name: string): string | null {
+        const h = store.household();
+        if (!h || h.scenarios.length >= MAX_SCENARIOS) return null;
+        const id = `path-${crypto.randomUUID().slice(0, 8)}`;
+        set((x) => ({ ...x, scenarios: [...x.scenarios, forkScenario(id, name)] }));
+        return id;
+      },
+      updatePath(
+        id: string,
+        change: Partial<Pick<Scenario, "name" | "note" | "assumptions">>,
+      ): void {
+        set((h) => ({
+          ...h,
+          scenarios: h.scenarios.map((s) => (s.id === id ? { ...s, ...change } : s)),
+        }));
+      },
+      removePath(id: string): void {
+        set((h) => ({ ...h, scenarios: h.scenarios.filter((s) => s.id !== id) }));
+        if (store.selectedPath() === id) patchState(store, { selectedPath: BASELINE });
+      },
+      pathUpsert<C extends ScenarioCollection>(
+        id: string,
+        collection: C,
+        item: Scenario["upserts"][C][number],
+      ): void {
+        set((h) => ({
+          ...h,
+          scenarios: h.scenarios.map((s) =>
+            s.id === id ? scenarioUpsert(s, collection, item) : s,
+          ),
+        }));
+      },
+      pathRemove(id: string, collection: ScenarioCollection, itemId: string): void {
+        set((h) => {
+          const inBaseline = (h[collection] as { id: string }[]).some((x) => x.id === itemId);
+          return {
+            ...h,
+            scenarios: h.scenarios.map((s) =>
+              s.id === id ? scenarioRemove(s, collection, itemId, inBaseline) : s,
+            ),
+          };
+        });
+      },
+      pathRevert(id: string, collection: ScenarioCollection, itemId: string): void {
+        set((h) => ({
+          ...h,
+          scenarios: h.scenarios.map((s) =>
+            s.id === id ? scenarioRevert(s, collection, itemId) : s,
+          ),
+        }));
       },
       /** Records today's net worth in the history (one snapshot per day, the latest wins). */
       takeSnapshot(): void {

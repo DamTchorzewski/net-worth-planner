@@ -12,6 +12,8 @@ export interface LineSeries {
   strong?: boolean;
   /** The scenario slot (0–3): its line style and marker shape, so colour is never the only signal. */
   slot?: number;
+  /** Recede behind the selected series. */
+  muted?: boolean;
 }
 
 /** A milestone pinned on the first series: a plan event or a goal reached. */
@@ -86,6 +88,7 @@ export function lineChart(
         width: s.strong ? 3 : 2,
         color: s.color,
         type: s.dashed ? [6, 4] : SCENARIO_DASH[s.slot ?? 0],
+        opacity: s.muted ? 0.6 : 1,
         ...(s.strong && palette.dark ? { shadowBlur: 14, shadowColor: s.color } : {}),
       },
       itemStyle: { color: s.color, borderColor: palette.surface, borderWidth: 1.5 },

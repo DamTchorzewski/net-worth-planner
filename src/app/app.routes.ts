@@ -30,7 +30,11 @@ const pages: Routes = [
     data: { page: "taxes" },
     loadComponent: () => import("./features/taxes/taxes-page").then((m) => m.TaxesPage),
   },
-  { path: "scenarios", data: { page: "scenarios" }, loadComponent: placeholder },
+  {
+    path: "scenarios",
+    data: { page: "scenarios" },
+    loadComponent: () => import("./features/scenarios/scenarios-page").then((m) => m.ScenariosPage),
+  },
   { path: "simulation", data: { page: "simulation" }, loadComponent: placeholder },
   { path: "data", data: { page: "data" }, loadComponent: placeholder },
   {

@@ -14,9 +14,11 @@ test("the overview shows the plan summary, the baseline path, goal progress and 
 
   const switcher = page.getByRole("group", { name: "Scenarios" });
   await expect(switcher).toContainText("Baseline plan");
-  await expect(switcher.getByRole("link", { name: "Add a path" })).toHaveAttribute(
-    "href",
-    "/en/scenarios",
+  // The sample comes with three paths besides the baseline; the limit hides "Add a path".
+  await expect(switcher.getByRole("button")).toHaveCount(4);
+  await expect(switcher.getByRole("button", { name: "Baseline plan" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
   );
 
   await expect(page.getByRole("img", { name: /^\d+% of the goal / })).toBeVisible();
