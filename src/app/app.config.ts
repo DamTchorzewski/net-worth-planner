@@ -14,12 +14,14 @@ import {
 import { provideServiceWorker } from "@angular/service-worker";
 import { provideEchartsCore } from "ngx-echarts";
 import { routes } from "./app.routes";
+import { provideI18n } from "./core/i18n/i18n";
 import { PageTitleStrategy } from "./core/i18n/page-title";
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
+    provideI18n(),
     provideRouter(
       routes,
       withComponentInputBinding(),

@@ -1,12 +1,23 @@
 import { DOCUMENT } from "@angular/common";
-import { computed, effect, inject, Injectable, signal } from "@angular/core";
-import { en, type Messages } from "./messages.en";
-import { pl } from "./messages.pl";
+import {
+  computed,
+  type EnvironmentProviders,
+  effect,
+  inject,
+  Injectable,
+  provideAppInitializer,
+  signal,
+} from "@angular/core";
+import type { Messages } from "./messages.en";
 
 export type Locale = "pl" | "en";
 
 export const LOCALES: readonly Locale[] = ["pl", "en"];
-const MESSAGES: Record<Locale, Messages> = { pl, en };
+/** Each language is its own chunk: a visitor downloads only the messages of the language in use. */
+const LOADERS: Record<Locale, () => Promise<Messages>> = {
+  pl: () => import("./messages.pl").then((m) => m.pl),
+  en: () => import("./messages.en").then((m) => m.en),
+};
 /** BCP 47 tags used for Intl and <html lang>. */
 export const INTL_LOCALE: Record<Locale, string> = { pl: "pl-PL", en: "en-GB" };
 
@@ -31,7 +42,12 @@ export class I18n {
   private readonly document = inject(DOCUMENT);
 
   readonly locale = signal<Locale>(localeFromUrl(this.document.location?.pathname ?? "/"));
-  readonly t = computed(() => MESSAGES[this.locale()]);
+  private readonly messages = signal<Partial<Record<Locale, Messages>>>({});
+  /** The messages of the current locale; `provideI18n()` loads them before the app starts. */
+  readonly t = computed(() => {
+    const loaded = this.messages();
+    return (loaded[this.locale()] ?? loaded[this.otherLocale()]) as Messages;
+  });
   readonly intlLocale = computed(() => INTL_LOCALE[this.locale()]);
   readonly otherLocale = computed<Locale>(() => (this.locale() === "pl" ? "en" : "pl"));
   /** The current URL, kept for the language switch. */
@@ -49,7 +65,17 @@ export class I18n {
    */
   navigated(url: string): void {
     this.url.set(url);
-    this.locale.set(localeFromUrl(url));
+    const locale = localeFromUrl(url);
+    void this.load(locale).then(() => {
+      if (localeFromUrl(this.url()) === locale) this.locale.set(locale);
+    });
+  }
+
+  /** Loads the messages of a locale once; later calls resolve at once. */
+  async load(locale: Locale): Promise<void> {
+    if (this.messages()[locale]) return;
+    const messages = await LOADERS[locale]();
+    this.messages.update((loaded) => ({ ...loaded, [locale]: messages }));
   }
 
   /** An app path in the current locale: `link('/loans')` is `/en/loans` in English. */
@@ -62,4 +88,12 @@ export class I18n {
     const rule = new Intl.PluralRules(this.intlLocale()).select(count);
     return forms[rule] ?? forms.other;
   }
+}
+
+/** Loads the messages of the language in the URL before the first render. */
+export function provideI18n(): EnvironmentProviders {
+  return provideAppInitializer(() => {
+    const i18n = inject(I18n);
+    return i18n.load(i18n.locale());
+  });
 }

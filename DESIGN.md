@@ -64,7 +64,7 @@ Scenario series (CVD-tested together, fixed order; never reuse them for anything
 
 Angular (zoneless, signals) + **Spartan UI** (helm/brain, shadcn-style, on Angular CDK) + **Tailwind CSS 4** with the
 tokens above as theme variables; **Apache ECharts** via ngx-echarts (custom theme from these tokens: line + band series,
-Sankey, gauge for the ring); **Lucide** icons (`@lucide/angular`); Angular CDK for overlays, virtual scroll and a11y; native
+Sankey, gauge for the ring); **Lucide** icons (plain `lucide` data drawn by one `svg[wlIcon]` directive); Angular CDK for overlays, virtual scroll and a11y; native
 CSS view transitions between routes. Every chart has a table alternative and an `aria-label` summary.
 
 ## Screens to bring to this level
