@@ -369,8 +369,8 @@ export class LoansPage {
       years,
       [
         { name: this.t().loans.noOverpayment, data: pick(base), color: p.ink2, dashed: true },
-        { name: this.t().loans.shorter, data: pick(shorter), color: p.scenarios[0], strong: true },
-        { name: this.t().loans.lower, data: pick(lower), color: p.scenarios[1] },
+        { name: this.t().loans.shorter, data: pick(shorter), color: p.accent, strong: true },
+        { name: this.t().loans.lower, data: pick(lower), color: p.positive, slot: 2 },
       ],
       {
         axis: (v) => this.fmt.compactMoney(v, cur),

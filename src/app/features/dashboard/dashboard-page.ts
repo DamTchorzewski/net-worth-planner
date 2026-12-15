@@ -5,14 +5,17 @@ import { I18n } from "../../core/i18n/i18n";
 import { PlanStore } from "../../core/state/plan.store";
 import { Chart } from "../../shared/charts/chart";
 import { ChartTheme } from "../../shared/charts/chart-theme";
-import { lineChart } from "../../shared/charts/options";
+import { LucidePlus } from "@lucide/angular";
+import { type ChartPin, lineChart, sankeyChart } from "../../shared/charts/options";
+import { Ring } from "../../shared/ui/ring";
+import { yearSankey } from "../cashflow/year-sankey";
 import { PageHeader } from "../../shared/ui/page-header";
 
 /** Where the household stands today and where the deterministic plan takes it. */
 @Component({
   selector: "wl-dashboard-page",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeader, Chart, RouterLink],
+  imports: [PageHeader, Chart, RouterLink, Ring, LucidePlus],
   template: `
     <wl-page-header [title]="t().pages.dashboard.title" [lead]="t().pages.dashboard.lead" />
 
@@ -50,59 +53,46 @@ import { PageHeader } from "../../shared/ui/page-header";
           }}</a>
         </section>
       } @else {
-        @if (store.netWorth(); as nw) {
-          <section
-            class="grid gap-4 md:grid-cols-2 xl:grid-cols-4"
-            [attr.aria-label]="t().dashboard.summary"
-          >
-            <div class="wl-panel p-5 md:col-span-2 xl:col-span-1">
-              <p class="wl-kpi-label">{{ t().dashboard.netWorthToday }}</p>
-              <p class="wl-kpi mt-1 text-3xl" data-testid="net-worth">
-                {{ fmt.money(nw.netWorth, undefined, { whole: true }) }}
-              </p>
-              <p class="wl-hint num mt-2">
-                {{ t().dashboard.assets }} {{ fmt.money(nw.assets, undefined, { whole: true }) }} ·
-                {{ t().dashboard.liabilities }}
-                {{ fmt.money(nw.liabilities, undefined, { whole: true }) }}
-              </p>
-            </div>
-            @for (m of milestones(); track m.years) {
-              <div class="wl-panel p-5">
-                <p class="wl-kpi-label">{{ t().dashboard.inYears(m.years) }}</p>
-                <p class="wl-kpi mt-1">{{ fmt.money(m.nominal, undefined, { whole: true }) }}</p>
-                <p class="wl-hint mt-2">
-                  {{ t().dashboard.realValue(fmt.money(m.real, undefined, { whole: true })) }}
-                </p>
-              </div>
-            }
-            @if (savingsRate(); as s) {
-              <div class="wl-panel p-5">
-                <p class="wl-kpi-label">{{ t().dashboard.savingsRate(s.year) }}</p>
-                <p class="wl-kpi mt-1" [class.text-negative]="s.rate < 0">
-                  {{ fmt.percent(s.rate, 0) }}
-                </p>
-                <p class="wl-hint mt-2">{{ t().dashboard.savingsRateHint }}</p>
-              </div>
-            }
-          </section>
-        }
-
         @if (store.projection(); as proj) {
-          <section aria-labelledby="chart-title" class="mt-8">
-            <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 id="chart-title" class="text-xl font-semibold">{{ t().dashboard.chartTitle }}</h2>
-              @if (proj.firstShortfallYear) {
-                <p class="font-semibold text-negative">
-                  {{ t().dashboard.shortfall(proj.firstShortfallYear) }}
-                </p>
-              } @else {
-                <p class="text-positive">{{ t().dashboard.noShortfall(proj.years.length) }}</p>
-              }
-            </div>
-            <div class="wl-panel p-4">
-              <wl-chart [options]="chart()" [label]="chartLabel()" height="360px" />
+          <div
+            role="group"
+            [attr.aria-label]="t().dashboard.scenarioSwitch"
+            class="wl-switcher mb-6"
+          >
+            <span class="wl-switcher-item is-selected" aria-current="true">
+              <span class="wl-swatch" style="--swatch: var(--wl-s1)" aria-hidden="true"></span>
+              {{ t().dashboard.baseline }}
+            </span>
+            <a class="wl-switcher-item" [routerLink]="i18n.link('/scenarios')">
+              <svg lucidePlus [size]="16" aria-hidden="true"></svg>
+              {{ t().dashboard.addPath }}
+            </a>
+          </div>
+
+          <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
+            <section aria-labelledby="chart-title" class="wl-panel min-w-0 p-5">
+              <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="chart-title" class="text-lg font-semibold">
+                  {{
+                    t().dashboard.chartRange(
+                      proj.startYear,
+                      proj.years.at(-1)?.year ?? proj.startYear
+                    )
+                  }}
+                </h2>
+                @if (proj.firstShortfallYear) {
+                  <p class="text-sm font-semibold text-negative">
+                    {{ t().dashboard.shortfall(proj.firstShortfallYear) }}
+                  </p>
+                } @else {
+                  <p class="text-sm text-positive">
+                    {{ t().dashboard.noShortfall(proj.years.length) }}
+                  </p>
+                }
+              </div>
+              <wl-chart [options]="chart()" [label]="chartLabel()" height="380px" />
               <details class="mt-2">
-                <summary class="cursor-pointer py-2 font-semibold">
+                <summary class="cursor-pointer py-2 text-sm font-semibold">
                   {{ t().common.showData }}
                 </summary>
                 <div class="max-h-[28rem] overflow-auto">
@@ -150,19 +140,176 @@ import { PageHeader } from "../../shared/ui/page-header";
                   </table>
                 </div>
               </details>
-            </div>
-            <aside class="mt-4 text-sm text-ink-2" [attr.aria-label]="t().plan.assumptions">
-              <p>
-                <span class="font-semibold text-ink">{{ t().plan.assumptions }}:</span>
-                {{ t().plan.inflation }} {{ fmt.percent(inflation()) }} · {{ t().plan.horizon }}
-                {{ t().plan.horizonYears(proj.years.length) }}.
-                {{ t().plan.assumptionsNote }}
-                <a class="underline underline-offset-4" [routerLink]="i18n.link('/settings')">{{
-                  t().nav.settings
-                }}</a>
-              </p>
+            </section>
+
+            <aside aria-labelledby="goal-title" class="wl-panel flex flex-col gap-5 p-5">
+              <h2 id="goal-title" class="text-lg font-semibold">{{ t().dashboard.goalTitle }}</h2>
+              @if (goal(); as g) {
+                <wl-ring
+                  [progress]="g.progress"
+                  [value]="fmt.percent(g.progress * 100, 0)"
+                  [caption]="g.name"
+                  [label]="t().dashboard.goalRing(fmt.percent(g.progress * 100, 0), g.name)"
+                />
+                <p class="-mt-2 text-center text-sm text-ink-2">
+                  {{ fmt.money(g.target, g.currency, { whole: true }) }} ·
+                  {{
+                    g.reached ? t().dashboard.goalReached(g.reached) : t().dashboard.goalNotReached
+                  }}
+                </p>
+              } @else {
+                <p class="text-sm text-ink-2">{{ t().dashboard.noGoal }}</p>
+              }
+
+              <div>
+                <h3 class="sr-only">{{ t().dashboard.keyNumbers }}</h3>
+                <dl class="divide-y divide-line text-sm" data-testid="key-numbers">
+                  @if (store.netWorth(); as nw) {
+                    <div class="flex items-baseline justify-between gap-3 py-2">
+                      <dt class="text-ink-2">{{ t().dashboard.netWorthToday }}</dt>
+                      <dd class="num font-semibold" data-testid="net-worth">
+                        {{ fmt.money(nw.netWorth, undefined, { whole: true }) }}
+                      </dd>
+                    </div>
+                  }
+                  @for (m of milestones(); track m.years) {
+                    <div class="flex items-baseline justify-between gap-3 py-2">
+                      <dt class="whitespace-nowrap text-ink-2">
+                        {{ t().dashboard.inYears(m.years) }}
+                      </dt>
+                      <dd class="text-right">
+                        <span class="num block font-semibold">{{
+                          fmt.money(m.nominal, undefined, { whole: true })
+                        }}</span>
+                        <span class="num block text-xs text-ink-2">{{
+                          t().dashboard.realValue(fmt.money(m.real, undefined, { whole: true }))
+                        }}</span>
+                      </dd>
+                    </div>
+                  }
+                  @if (savingsRate(); as sr) {
+                    <div class="flex items-baseline justify-between gap-3 py-2">
+                      <dt class="text-ink-2">
+                        {{ t().dashboard.savingsRate(sr.year) }}
+                        <span class="block text-xs">{{ t().dashboard.savingsRateHint }}</span>
+                      </dt>
+                      <dd class="num font-semibold" [class.text-negative]="sr.rate < 0">
+                        {{ fmt.percent(sr.rate, 0) }}
+                      </dd>
+                    </div>
+                  }
+                </dl>
+              </div>
+
+              <div class="mt-auto border-t border-line pt-4">
+                <h3 class="font-semibold">{{ t().dashboard.stressTitle }}</h3>
+                <p class="mt-1 text-sm text-ink-2">{{ t().dashboard.stressBody }}</p>
+                <a
+                  class="wl-button wl-button-hero mt-4 w-full justify-center"
+                  [routerLink]="i18n.link('/simulation')"
+                  >{{ t().dashboard.stressAction }}</a
+                >
+              </div>
             </aside>
-          </section>
+          </div>
+
+          <div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
+            @if (flowYear(); as fy) {
+              <section aria-labelledby="flow-title" class="wl-panel min-w-0 p-5">
+                <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 id="flow-title" class="text-lg font-semibold">
+                    {{ t().cashflow.yearTitle(fy.year) }}
+                  </h2>
+                  <a
+                    class="text-sm underline decoration-line-strong underline-offset-4 hover:decoration-ink"
+                    [routerLink]="i18n.link('/cashflow')"
+                    >{{ t().nav.cashflow }}</a
+                  >
+                </div>
+                @if (sankey().links.length > 0) {
+                  <wl-chart
+                    [options]="sankeyOptions()"
+                    [label]="t().cashflow.sankeyLabel(fy.year)"
+                    height="300px"
+                  />
+                  <details class="mt-2">
+                    <summary class="cursor-pointer py-2 text-sm font-semibold">
+                      {{ t().common.showData }}
+                    </summary>
+                    <table class="wl-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">{{ t().cashflow.from_ }}</th>
+                          <th scope="col">{{ t().cashflow.to_ }}</th>
+                          <th scope="col" class="num">{{ t().cashflow.amount }}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (r of sankey().rows; track $index) {
+                          <tr>
+                            <td>{{ r.from }}</td>
+                            <td>{{ r.to }}</td>
+                            <td class="num">
+                              {{ fmt.money(r.value, undefined, { whole: true }) }}
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </details>
+                }
+              </section>
+            }
+
+            <section aria-labelledby="paths-title">
+              <h2 id="paths-title" class="sr-only">{{ t().dashboard.paths }}</h2>
+              <article
+                class="wl-path-card"
+                style="--path: var(--wl-s1)"
+                aria-labelledby="path-baseline"
+              >
+                <h3 id="path-baseline" class="flex items-center gap-2 font-semibold">
+                  <svg width="22" height="8" aria-hidden="true" class="shrink-0">
+                    <line
+                      x1="1"
+                      y1="4"
+                      x2="21"
+                      y2="4"
+                      stroke="var(--wl-s1)"
+                      stroke-width="3"
+                      stroke-linecap="round"
+                    />
+                  </svg>
+                  {{ t().dashboard.baseline }}
+                </h3>
+                @if (proj.years.at(-1); as last) {
+                  <p class="mt-3 text-sm text-ink-2">{{ t().dashboard.endValue(last.year) }}</p>
+                  <p class="num text-3xl font-semibold tracking-tight">
+                    {{ fmt.money(last.netWorth, undefined, { whole: true }) }}
+                  </p>
+                }
+                @if (pins().length > 0) {
+                  <ul class="mt-4 flex flex-wrap gap-2">
+                    @for (pin of pins(); track pin.label) {
+                      <li class="wl-chip">{{ pin.label }} ({{ pin.x }})</li>
+                    }
+                  </ul>
+                }
+              </article>
+            </section>
+          </div>
+
+          <aside class="mt-6 text-sm text-ink-2" [attr.aria-label]="t().plan.assumptions">
+            <p>
+              <span class="font-semibold text-ink">{{ t().plan.assumptions }}:</span>
+              {{ t().plan.inflation }} {{ fmt.percent(inflation()) }} · {{ t().plan.horizon }}
+              {{ t().plan.horizonYears(proj.years.length) }}.
+              {{ t().plan.assumptionsNote }}
+              <a class="underline underline-offset-4" [routerLink]="i18n.link('/settings')">{{
+                t().nav.settings
+              }}</a>
+            </p>
+          </aside>
         }
       }
     }
@@ -210,6 +357,74 @@ export class DashboardPage {
     return { year: first.year, rate: (kept.toNumber() / disposable.toNumber()) * 100 };
   });
 
+  /** The first goal in the plan's currency: progress today and the first year the plan reaches it. */
+  protected readonly goal = computed(() => {
+    const h = this.store.household();
+    const nw = this.store.netWorth();
+    const proj = this.store.projection();
+    const g = h?.goals.find((x) => x.currency === h.baseCurrency);
+    if (!g || !nw || !proj) return null;
+    const target = Number(g.target);
+    if (!(target > 0)) return null;
+    const reached = proj.years.find((y) => y.netWorth.toNumber() >= target)?.year ?? null;
+    return {
+      name: g.name,
+      target: g.target,
+      currency: g.currency,
+      progress: Math.max(0, nw.netWorth.toNumber() / target),
+      reached,
+    };
+  });
+
+  /** Milestones pinned on the baseline: one-off events inside the plan and the goal reached. */
+  protected readonly pins = computed<ChartPin[]>(() => {
+    const h = this.store.household();
+    const proj = this.store.projection();
+    if (!h || !proj) return [];
+    const years = new Set(proj.years.map((y) => y.year));
+    const pins: ChartPin[] = [...h.events]
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .filter((e) => years.has(Number(e.date.slice(0, 4))))
+      .map((e) => ({ x: Number(e.date.slice(0, 4)), label: e.name }));
+    const g = this.goal();
+    if (g?.reached) pins.push({ x: g.reached, label: this.t().dashboard.goalPin(g.name) });
+    return pins.slice(0, 6);
+  });
+
+  /** The first full calendar year, as on the cash flow page. */
+  protected readonly flowYear = computed(() => {
+    const proj = this.store.projection();
+    if (!proj || proj.years.length === 0) return null;
+    const startsInJanuary = this.store.household()?.startDate.slice(5, 7) === "01";
+    return proj.years[startsInJanuary ? 0 : 1] ?? proj.years[0]!;
+  });
+
+  protected readonly sankey = computed(() => {
+    const y = this.flowYear();
+    const h = this.store.household();
+    if (!y || !h) return { nodes: [], links: [], rows: [] };
+    const c = this.t().cashflow;
+    return yearSankey(
+      y,
+      h,
+      this.chartTheme.palette(),
+      c,
+      (kind, category) => {
+        const map = (kind === "income" ? c.incomeTypes : c.categories) as Record<string, string>;
+        return map[category] ?? category;
+      },
+      0.05,
+    );
+  });
+
+  protected readonly sankeyOptions = computed(() => {
+    const cur = this.store.currency();
+    const { nodes, links } = this.sankey();
+    return sankeyChart(this.chartTheme.palette(), nodes, links, (v) =>
+      this.fmt.money(v, cur, { whole: true }),
+    );
+  });
+
   protected readonly chartLabel = computed(() => {
     const proj = this.store.projection();
     if (!proj || proj.years.length === 0) return "";
@@ -235,14 +450,15 @@ export class DashboardPage {
         {
           name: this.t().dashboard.nominal,
           data: proj.years.map((y) => y.netWorth.toNumber()),
-          color: p.accent,
+          color: p.scenarios[0],
           area: true,
           strong: true,
+          slot: 0,
         },
         {
           name: this.t().dashboard.real,
           data: proj.years.map((y) => y.netWorthReal.toNumber()),
-          color: p.scenarios[1],
+          color: p.ink2,
           dashed: true,
         },
       ],
@@ -250,15 +466,18 @@ export class DashboardPage {
         axis: (v) => this.fmt.compactMoney(v, cur),
         value: (v) => this.fmt.money(v, cur, { whole: true }),
       },
-      goal
-        ? {
-            markLine: {
-              value: Number(goal.target),
-              label: `${this.t().dashboard.goal}: ${goal.name}`,
-              color: p.warning,
-            },
-          }
-        : {},
+      {
+        pins: this.pins(),
+        ...(goal
+          ? {
+              markLine: {
+                value: Number(goal.target),
+                label: `${this.t().dashboard.goal}: ${goal.name}`,
+                color: p.ink2,
+              },
+            }
+          : {}),
+      },
     );
   });
 

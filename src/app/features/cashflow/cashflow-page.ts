@@ -14,13 +14,14 @@ import { I18n } from "../../core/i18n/i18n";
 import { PlanStore } from "../../core/state/plan.store";
 import { Chart } from "../../shared/charts/chart";
 import { ChartTheme } from "../../shared/charts/chart-theme";
-import { type SankeyLink, type SankeyNode, sankeyChart } from "../../shared/charts/options";
+import { sankeyChart } from "../../shared/charts/options";
 import { Confirm } from "../../shared/ui/confirm";
 import { Dialog } from "../../shared/ui/dialog";
 import { SelectField } from "../../shared/ui/fields";
 import { PageHeader } from "../../shared/ui/page-header";
 import { EventForm } from "./event-form";
 import { FlowForm } from "./flow-form";
+import { yearSankey } from "./year-sankey";
 
 /** Incomes, expenses and one-off events, and where a year's money goes (a Sankey diagram). */
 @Component({
@@ -68,11 +69,14 @@ import { FlowForm } from "./flow-form";
               />
             </div>
           </div>
-          <dl class="grid gap-4 sm:grid-cols-3 xl:grid-cols-6">
+          <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
             @for (k of kpis(); track k.label) {
               <div class="wl-panel p-4">
                 <dt class="wl-kpi-label">{{ k.label }}</dt>
-                <dd class="num mt-1 text-xl font-semibold" [class.text-negative]="k.negative">
+                <dd
+                  class="num mt-1 text-base font-semibold sm:text-xl"
+                  [class.text-negative]="k.negative"
+                >
                   {{ fmt.money(k.value, undefined, { whole: true }) }}
                 </dd>
               </div>
@@ -333,68 +337,15 @@ export class CashflowPage {
   protected readonly sankey = computed(() => {
     const y = this.year();
     const h = this.store.household();
-    const p = this.chartTheme.palette();
-    const c = this.t().cashflow;
-    const nodes: SankeyNode[] = [];
-    const links: SankeyLink[] = [];
-    if (!y || !h)
-      return { nodes, links, rows: [] as { from: string; to: string; value: number }[] };
-    const add = (key: string, label: string, color: string) => {
-      if (!nodes.some((n) => n.key === key)) nodes.push({ key, label, color });
-    };
-    const amount = (id: string) => Number(y.flows[id] ?? 0);
-    add("budget", c.budget, p.ink2);
-    for (const f of h.flows) {
-      if (f.kind !== "income" || amount(f.id) <= 0) continue;
-      add(`in:${f.id}`, f.name, p.accent);
-      links.push({ source: `in:${f.id}`, target: "budget", value: amount(f.id) });
-    }
-    let eventsIn = 0;
-    let eventsOut = 0;
-    for (const e of h.events) {
-      if (Number(e.date.slice(0, 4)) !== y.year) continue;
-      const v = Number(e.amount);
-      if (v > 0) eventsIn += v;
-      else eventsOut -= v;
-    }
-    // One-off events were converted to the base currency by the projection; the split keeps the sum.
-    const scale = eventsIn - eventsOut !== 0 ? y.events.toNumber() / (eventsIn - eventsOut) : 1;
-    if (eventsIn > 0) {
-      add("events-in", c.eventsIn, p.accent);
-      links.push({ source: "events-in", target: "budget", value: eventsIn * scale });
-    }
-    const net = y.netCashFlow.toNumber();
-    if (net < 0) {
-      add("from-savings", c.fromSavings, p.warning);
-      links.push({ source: "from-savings", target: "budget", value: -net });
-    }
-    const out = (key: string, label: string, color: string, value: number) => {
-      if (value <= 0) return;
-      add(key, label, color);
-      links.push({ source: "budget", target: key, value });
-    };
-    out("taxes", c.kpiTaxes, p.negative, y.taxes.toNumber());
-    const byCategory = new Map<string, number>();
-    let ownSavings = 0;
-    for (const f of h.flows) {
-      if (f.kind !== "expense") continue;
-      if (f.toAccountId) ownSavings += amount(f.id);
-      else byCategory.set(f.category, (byCategory.get(f.category) ?? 0) + amount(f.id));
-    }
-    for (const [category, value] of [...byCategory].sort((a, b) => b[1] - a[1])) {
-      out(`cat:${category}`, this.categoryName("expense", category), p.scenarios[1], value);
-    }
-    out("loans", c.kpiLoans, p.scenarios[2], y.debtService.toNumber());
-    out("events-out", c.eventsOut, p.scenarios[3], eventsOut * scale);
-    // Own savings flows and the PPK contribution withheld from pay.
-    out("saved", c.kpiSaved, p.accent, ownSavings + y.withheld.toNumber());
-    out("surplus", c.surplus, p.accent, net);
-    const label = (key: string) => nodes.find((n) => n.key === key)?.label ?? key;
-    return {
-      nodes,
-      links,
-      rows: links.map((l) => ({ from: label(l.source), to: label(l.target), value: l.value })),
-    };
+    if (!y || !h) return { nodes: [], links: [], rows: [] };
+    return yearSankey(
+      y,
+      h,
+      this.chartTheme.palette(),
+      this.t().cashflow,
+      (kind, category) => this.categoryName(kind, category),
+      0.02,
+    );
   });
 
   protected readonly sankeyOptions = computed(() => {
@@ -442,7 +393,7 @@ export class CashflowPage {
     return this.categoryName(f.kind, f.category);
   }
 
-  private categoryName(kind: Flow["kind"], category: string): string {
+  protected categoryName(kind: Flow["kind"], category: string): string {
     const c = this.t().cashflow;
     const map = (kind === "income" ? c.incomeTypes : c.categories) as Record<string, string>;
     return map[category] ?? category;
