@@ -80,6 +80,20 @@ function cachedProjection(h: Household): Projection {
   return result;
 }
 
+/** Lets the browser paint and answer input between two long pieces of work. */
+const yieldToMain = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/**
+ * Runs the baseline and every path once, each in its own task, before the plan is shown: the first
+ * render then reads them from the cache instead of computing four projections in one long task.
+ */
+async function warmProjections(h: Household): Promise<void> {
+  for (const variant of [{ ...h, scenarios: [] }, ...h.scenarios.map((s) => applyScenario(h, s))]) {
+    await yieldToMain();
+    cachedProjection(variant);
+  }
+}
+
 interface PlanState {
   household: Household | null;
   status: "loading" | "ready" | "error";
@@ -177,6 +191,7 @@ export const PlanStore = signalStore(
           const household = stored
             ? migrateHousehold(stored.data)
             : sampleHousehold(clock.today(), PLAN_ID, i18n.locale());
+          await warmProjections(household);
           patchState(store, {
             household,
             status: "ready",
