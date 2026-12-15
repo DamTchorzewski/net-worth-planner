@@ -86,6 +86,7 @@ Branches, pull requests and commits follow `reops/standards/git.md`; the workflo
 
 | File                                         | Covers                                            |
 | -------------------------------------------- | ------------------------------------------------- |
+| [DESIGN.md](DESIGN.md)                       | the visual direction, palette, type and libraries |
 | [docs/plan.md](docs/plan.md)                 | the roadmap to `v1.0.0`                           |
 | [docs/status.md](docs/status.md)             | what works and what waits, dated                  |
 | [docs/architecture.md](docs/architecture.md) | how it is built                                   |

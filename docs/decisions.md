@@ -16,10 +16,11 @@ the date and the reason. A changed decision gets a new record; the old one only 
 
 ## Other decisions
 
-| Date       | Decision                                                                                         | Reason                                                                                                    |
-| ---------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| 2026-12-14 | MIT, holder `DamReboot IT Damian Chabracki`; private until `v1.0.0`                              | the company's open-source products (`licenses.md`, `open-source.md`)                                      |
-| 2026-12-14 | Node 24 in `.nvmrc`, `engines` at least 22.22.3                                                  | Angular 22 supports `^22.22.3 \|\| ^24.15.0`; 24 is the active LTS                                        |
-| 2026-12-14 | Unknown paths answer 200 with the app's own "page not found"                                     | a single-page app on Firebase rewrites every path to `index.html`; departure from `testing.md` (real 404) |
-| 2026-12-14 | The e2e suite runs under the real CSP (`serve.json` written from `firebase.json` by `postbuild`) | a violation fails the tests before it reaches the demo                                                    |
-| 2026-12-14 | Critical CSS inlining off in the production build                                                | Angular's inliner adds an `onload` handler, which `script-src 'self'` blocks                              |
+| Date       | Decision                                                                                            | Reason                                                                                                                 |
+| ---------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-14 | MIT, holder `DamReboot IT Damian Chabracki`; private until `v1.0.0`                                 | the company's open-source products (`licenses.md`, `open-source.md`)                                                   |
+| 2026-12-14 | Node 24 in `.nvmrc`, `engines` at least 22.22.3                                                     | Angular 22 supports `^22.22.3 \|\| ^24.15.0`; 24 is the active LTS                                                     |
+| 2026-12-14 | Unknown paths answer 200 with the app's own "page not found"                                        | a single-page app on Firebase rewrites every path to `index.html`; departure from `testing.md` (real 404)              |
+| 2026-12-14 | The e2e suite runs under the real CSP (`serve.json` written from `firebase.json` by `postbuild`)    | a violation fails the tests before it reaches the demo                                                                 |
+| 2026-12-14 | Critical CSS inlining off in the production build                                                   | Angular's inliner adds an `onload` handler, which `script-src 'self'` blocks                                           |
+| 2026-12-15 | First-load budget warning at 450 kB raw (about 92 kB transferred); the plan loads after first paint | Angular, the router and lucide (85 kB in one module) are most of it; both message files are in it until M7 splits them |

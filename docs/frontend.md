@@ -5,36 +5,39 @@ shell. Tokens live in `src/styles.css`; components in `src/app/shared/ui/`.
 
 ## Direction
 
-WealthLab is a lab for futures: one plan that forks into up to four scenarios and thousands of simulated
-markets. The interface is quiet and exact (cool paper, ink, tabular figures) so the one loud thing, the
-**multiverse** of coloured futures, carries the identity. The logo is that idea: one line forking into
-four.
+The full direction is [DESIGN.md](../DESIGN.md): a dark, precise "financial observatory" in which up to
+four life paths glow as light on one timeline ("Deep Space Ink": ink navy with an indigo-violet
+signature). The light theme is of equal quality, not an afterthought.
 
-- **Spend boldness once**: the four scenario colours appear wherever futures are compared (charts,
-  chips, legend). Everything else is ink on paper with one accent.
-- **Numbers are the content**: tabular figures everywhere money is shown; large figures set in the
-  display face; every result sits next to its assumptions.
-- **No decoration that is not information**: no gradient washes, no identical card grids; panels have a
-  border only where they group something.
+- **Spend boldness once**: the four scenario colours (each with its own line style and marker shape) are
+  reserved for scenarios; glow belongs to the selected scenario and the one primary action of a screen
+  (`.wl-button-hero`). Panels are calm surfaces with a 1 px border.
+- **Numbers are the content**: Inter with tabular figures everywhere money is shown, right-aligned;
+  every result sits next to its assumptions.
+- **Colour is never the only signal**: scenarios also differ by line style and marker, verdicts carry an
+  icon and a word, charts have a table alternative.
 
 ## Tokens
 
-| Token                               | Light                             | Dark                              | Use                               |
-| ----------------------------------- | --------------------------------- | --------------------------------- | --------------------------------- |
-| `bg`                                | `#f3f6f3`                         | `#0e191f`                         | page                              |
-| `surface`                           | `#ffffff`                         | `#15232b`                         | panels, sidebar                   |
-| `surface-2`                         | `#e9eee9`                         | `#1c2d36`                         | hover, table stripes              |
-| `line`                              | `#d2dad3`                         | `#2a3d47`                         | dividers                          |
-| `line-strong`                       | `#76847a`                         | `#71878f`                         | field borders (3:1)               |
-| `ink` / `ink-2`                     | `#15212b` / `#4a5862`             | `#e6eeea` / `#a5b5b2`             | text / secondary text             |
-| `accent`                            | `#17695e`                         | `#5fc9b4`                         | primary action, active navigation |
-| `positive` / `negative` / `warning` | `#17695e` / `#b3261e` / `#7f5400` | `#5fc9b4` / `#ff8f85` / `#e9b44c` | gains, losses, notices            |
-| `s1`–`s4`                           | verdigris, indigo, amber, rose    | lighter tints                     | the four scenarios                |
-| `focus`                             | `#1a5fd0`                         | `#8ab4ff`                         | focus ring (2 px)                 |
+OKLCH custom properties in `src/styles.css` (the hex sources are in DESIGN.md and in
+`src/app/shared/charts/chart-theme.ts`, because ECharts does not parse OKLCH). Contrast was computed for
+every pair and is proved again by axe in both themes:
 
-Type: **Bricolage Grotesque** (display, headings, large figures) and **Public Sans** (text, tables), both
-self-hosted variable fonts from `@fontsource-variable` (Latin and Latin Extended for Polish). The scale is
-a major third (1.25) from 16 px.
+| Token                               | Light                                   | Dark                                    | Use                                              | Contrast (on surface) |
+| ----------------------------------- | --------------------------------------- | --------------------------------------- | ------------------------------------------------ | --------------------- |
+| `bg` / `surface` / `surface-2`      | `#F6F7FB` / `#FFFFFF` / `#EEF1F8`       | `#0A0F1C` / `#111829` / `#172036`       | page, panels, raised                             |                       |
+| `line` / `line-strong`              | `#D9DEEA` / `#7A849C`                   | `#24304A` / `oklch(54% …)`              | hairlines, field edges                           | field edges 3.7 / 3.5 |
+| `ink` / `ink-2`                     | `#0E1424` / `#4E5A75`                   | `#E7ECF7` / `#9AA6C0`                   | text / secondary text                            | 18.4, 6.9 / 15.0, 7.2 |
+| `accent`                            | `#5B4BEA`                               | `#A99FFF`                               | links, active marks                              | 5.8 / 7.7             |
+| `accent-fill` + white text          | `#5B4BEA`                               | `#6656F0`                               | buttons                                          | 5.8 / 5.1             |
+| `positive` / `warning` / `negative` | `#047857` / `#B45309` / `#B91C1C`       | `#34D399` / `#FBBF24` / `#F87171`       | safe, caution, at risk                           | ≥ 5.0 / ≥ 6.4         |
+| `s1`–`s4`                           | `#1F5FD6` `#9A2FCC` `#4D7A12` `#C2412F` | `#4C8DFF` `#D16BFF` `#A6E35A` `#FF7A6B` | baseline, paths A–C (solid, dash, dot, dash-dot) | ≥ 5.1 / ≥ 5.5         |
+| `focus`                             | `#5B4BEA`                               | `#7C6CFF`                               | focus ring (2 px)                                | 5.8 / 4.6             |
+
+Type: **Inter** (UI and figures, `cv11`, tabular numbers) and **JetBrains Mono** (`.wl-mono`, raw values
+only), self-hosted variable fonts, Latin and Latin Extended only (Polish). Scale 12 / 13 / 14 / 16 / 20 /
+24 / 32 / 40 px; radius 8 (controls), 14 (panels), pills; motion 150–250 ms on
+`cubic-bezier(.2, .8, .2, 1)`, off under `prefers-reduced-motion`.
 
 ## Shell
 
@@ -59,19 +62,24 @@ a major third (1.25) from 16 px.
   in a horizontally scrolling panel on phones. The table is `position: relative`, so its visually hidden
   labels cannot widen the page.
 - **Charts** (`wl-chart`): ECharts with the SVG renderer, loaded on the first chart (a dynamic import
-  through `provideEchartsCore`, never in the first-load bundle). Colours come from the tokens through
-  `ChartTheme` and follow the theme; animation is off. Every chart has `role="img"` with a sentence that
+  through `provideEchartsCore`, never in the first-load bundle). Colours come from `ChartTheme` and
+  follow the theme; scenario series use `SCENARIO_DASH` and `SCENARIO_SYMBOL`; the main series glows in
+  the dark theme; milestones are pins with a tooltip; animation is off.
+- **Scenario switcher** (`.wl-switcher`), **path cards** (`.wl-path-card`), **chips** (`.wl-chip`) and the
+  **progress ring** (`wl-ring`, SVG in the signature gradient with an `aria-label` sentence).
+- **Plan summary**: the KPI row above every page (net worth, first goal, plan), loaded with `@defer` so
+  the engine and storage stay out of the first-load bundle. Every chart has `role="img"` with a sentence that
   states what it shows, and the same numbers in a table under "Show the numbers as a table".
 - **Status messages** that follow an action (saved, rates fetched) sit in a `role="status"` region next
   to the control.
 
 ## Pages (M2, M3)
 
-| Page      | What it does                                                                                                                                                                                                                              |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Overview  | the sample banner, net worth today, in 10 and 20 years (nominal and in today's money), the savings rate of the first full year, the projection chart with the first goal, the year-by-year table, the assumptions                         |
-| Net worth | assets and liabilities (add, edit, delete in dialogs), allocation by kind, history snapshots, exchange rates (typed in or fetched from NBP after the opt-in)                                                                              |
-| Loans     | the chosen loan today, the overpayment simulator (monthly, yearly or once; shorter term vs lower instalment against no overpayment; save to the plan), the schedule by year                                                               |
-| Settings  | plan name, currency, inflation, length, start, the account that receives the surplus; the NBP opt-in; sample, empty plan, delete all data; version                                                                                        |
-| Cash flow | the year's money as a Sankey (incomes and events in; taxes, expense categories, loans, savings and the surplus out) with the same numbers in a table; incomes, expenses (with a target account for savings) and one-off events in dialogs |
-| Taxes     | the tax profile (none, Polish, generic rate), each person's year line by line with the effective rate, the rules of the year with their sources, a banner when the year's rules are borrowed                                              |
+| Page      | What it does                                                                                                                                                                                                                                                                     |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview  | the sample banner, the scenario switcher, the projection with milestone pins and the goal line, the right rail (goal progress ring, net worth today and in 10 and 20 years, savings rate, the stress test action), the year's Sankey and the baseline path card, the assumptions |
+| Net worth | assets and liabilities (add, edit, delete in dialogs), allocation by kind, history snapshots, exchange rates (typed in or fetched from NBP after the opt-in)                                                                                                                     |
+| Loans     | the chosen loan today, the overpayment simulator (monthly, yearly or once; shorter term vs lower instalment against no overpayment; save to the plan), the schedule by year                                                                                                      |
+| Settings  | plan name, currency, inflation, length, start, the account that receives the surplus; the NBP opt-in; sample, empty plan, delete all data; version                                                                                                                               |
+| Cash flow | the year's money as a Sankey (incomes and events in; taxes, expense categories, loans, savings and the surplus out) with the same numbers in a table; incomes, expenses (with a target account for savings) and one-off events in dialogs                                        |
+| Taxes     | the tax profile (none, Polish, generic rate), each person's year line by line with the effective rate, the rules of the year with their sources, a banner when the year's rules are borrowed                                                                                     |
