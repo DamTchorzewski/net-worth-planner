@@ -221,6 +221,38 @@ export const assumptionsSchema = z.object({
   taxRate: percent.default("0"),
 });
 
+/** The most paths a plan can fork besides the baseline (four lines on one chart). */
+export const MAX_SCENARIOS = 3;
+
+/**
+ * A path forked from the baseline. It stores only what differs: items added or replaced by id, items
+ * removed, and assumption overrides. Everything it does not touch follows the baseline, so a change to
+ * the baseline reaches every path.
+ */
+export const scenarioSchema = z.object({
+  id,
+  name,
+  note: z.string().trim().max(500).default(""),
+  upserts: z
+    .object({
+      accounts: z.array(accountSchema).default([]),
+      liabilities: z.array(liabilitySchema).default([]),
+      flows: z.array(flowSchema).default([]),
+      events: z.array(eventSchema).default([]),
+    })
+    .default({ accounts: [], liabilities: [], flows: [], events: [] }),
+  removed: z
+    .object({
+      accounts: z.array(id).default([]),
+      liabilities: z.array(id).default([]),
+      flows: z.array(id).default([]),
+      events: z.array(id).default([]),
+    })
+    .default({ accounts: [], liabilities: [], flows: [], events: [] }),
+  assumptions: z.object({ inflation: percent.optional(), taxRate: percent.optional() }).default({}),
+  taxProfile: z.enum(TAX_PROFILES).optional(),
+});
+
 export const HOUSEHOLD_VERSION = 1;
 
 export const householdSchema = z.object({
@@ -242,6 +274,8 @@ export const householdSchema = z.object({
   assumptions: assumptionsSchema.default({ inflation: "3", taxRate: "0" }),
   /** How gross incomes are taxed; empty or "none" = incomes are entered net. */
   taxProfile: z.enum(TAX_PROFILES).optional(),
+  /** Paths forked from this plan (the plan itself is the baseline). */
+  scenarios: z.array(scenarioSchema).max(MAX_SCENARIOS).default([]),
 });
 
 export type Person = z.infer<typeof personSchema>;
@@ -254,6 +288,7 @@ export type OneOffEvent = z.infer<typeof eventSchema>;
 export type Goal = z.infer<typeof goalSchema>;
 export type Snapshot = z.infer<typeof snapshotSchema>;
 export type Assumptions = z.infer<typeof assumptionsSchema>;
+export type Scenario = z.infer<typeof scenarioSchema>;
 export type Household = z.infer<typeof householdSchema>;
 export type HouseholdInput = z.input<typeof householdSchema>;
 

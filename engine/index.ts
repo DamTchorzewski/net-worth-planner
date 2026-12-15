@@ -10,6 +10,7 @@ export * from "./time/dates";
 export * from "./model/migrate";
 export * from "./model/net-worth";
 export * from "./model/sample";
+export * from "./model/scenario";
 export * from "./tax/pl/calculate";
 export * from "./tax/pl/rules";
 export * from "./tax/plugin";
