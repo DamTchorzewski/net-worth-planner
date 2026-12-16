@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>WealthLab</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Privacy-first financial planner: net worth, cash flow, loans, taxes, parallel scenarios and Monte Carlo stress tests, all in your browser."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#F6F7FB" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0A0F1C" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="icon.svg" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <!-- Applies the stored theme, the language and whether the plan is the sample before the first
+         paint (the sample banner is prerendered and hidden for people with their own plan); its hash is in the CSP
+         (firebase.json), and `pnpm build` fails when the two differ (scripts/postbuild.mjs). -->
+    <script>
+      (function () {
+        var c = null;
+        var own = false;
+        try {
+          c = localStorage.getItem("wl-theme");
+          own = localStorage.getItem("wl-plan") === "own";
+        } catch (e) {}
+        var d =
+          c === "dark" || (c !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        var r = document.documentElement;
+        r.dataset.theme = d ? "dark" : "light";
+        if (own) r.classList.add("wl-own-plan");
+        var p = location.pathname;
+        if (p === "/en" || p.indexOf("/en/") === 0) r.lang = "en";
+      })();
+    </script>
+  </head>
+  <body>
+    <wl-root></wl-root>
+  </body>
+</html>

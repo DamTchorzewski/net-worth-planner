@@ -1,0 +1,11 @@
+mBank S.A. Bankowoœæ Detaliczna;
+;
+#Klient;
+JAN KOWALSKI;
+;
+#Data operacji;#Opis operacji;#Rachunek;#Kategoria;#Kwota;
+2026-10-02;"¯ABKA Z1234 K.1";eKonto 1234;¯ywnoœæ i chemia domowa;-23,50 PLN;
+2026-10-15;"APTEKA DOZ";eKonto 1234;Zdrowie;-89,00 PLN;
+2026-11-01;"WYP£ATA";eKonto 1234;Wp³ywy;9 000,00 PLN;
+;
+#Saldo koñcowe;;;;12 345,67 PLN;

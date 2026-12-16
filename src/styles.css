@@ -1,0 +1,540 @@
+/*
+ * WealthLab design tokens: the "Deep Space Ink" palette from DESIGN.md, in OKLCH. Semantic colours live
+ * in CSS variables per theme and are mapped into Tailwind with `@theme inline`, so `bg-surface` or
+ * `text-ink-2` follow the theme. Contrast of every pair is listed in docs/frontend.md and proved by axe
+ * in tests/e2e/a11y.spec.ts (text >= 4.5:1, large text and UI parts >= 3:1, both themes).
+ */
+@import "tailwindcss";
+
+/* Self-hosted variable fonts, Latin and Latin Extended only (Polish needs the second). */
+/* Arial scaled to Inter's metrics (the values Next.js uses for Inter), so text keeps its size and
+   line breaks when Inter arrives: no layout shift from the font swap. */
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial");
+  size-adjust: 107.4%;
+  ascent-override: 90.2%;
+  descent-override: 22.48%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: "JetBrains Mono Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "JetBrains Mono Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-ext-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+  --wl-bg: oklch(97.7% 0.005 275); /* #F6F7FB */
+  --wl-surface: oklch(100% 0 0); /* #FFFFFF */
+  --wl-surface-2: oklch(95.8% 0.01 267.4); /* #EEF1F8, raised */
+  --wl-line: oklch(90% 0.017 267.8); /* #D9DEEA */
+  --wl-line-strong: oklch(61.4% 0.038 267.4); /* #7A849C, control borders 3.7:1 */
+  --wl-ink: oklch(19.4% 0.034 267.6); /* #0E1424 */
+  --wl-ink-2: oklch(46.8% 0.047 266); /* #4E5A75 */
+  --wl-accent: oklch(53.1% 0.228 279.8); /* #5B4BEA, primary as text and lines */
+  --wl-accent-fill: oklch(53.1% 0.228 279.8); /* primary as a button fill, white text 5.8:1 */
+  --wl-accent-hover: oklch(47% 0.22 280);
+  --wl-accent-ink: oklch(100% 0 0);
+  --wl-accent-soft: oklch(94% 0.035 283);
+  --wl-positive: oklch(50.8% 0.105 165.6); /* #047857 */
+  --wl-negative: oklch(50.5% 0.19 27.5); /* #B91C1C */
+  --wl-warning: oklch(55.5% 0.146 49); /* #B45309 */
+  --wl-focus: oklch(53.1% 0.228 279.8);
+  --wl-gradient: linear-gradient(100deg, oklch(50% 0.2 264), oklch(48% 0.24 300));
+  --wl-glow:
+    0 0 0 1px oklch(53.1% 0.228 279.8 / 0.25), 0 8px 28px -8px oklch(53.1% 0.228 279.8 / 0.35);
+  --wl-shadow: 0 1px 2px oklch(19.4% 0.034 267.6 / 0.06);
+  /* Scenario series in fixed order (baseline, path A, B, C); never used for anything else. */
+  --wl-s1: oklch(52% 0.194 261.5); /* #1F5FD6 */
+  --wl-s2: oklch(54% 0.231 312.1); /* #9A2FCC */
+  --wl-s3: oklch(52.7% 0.137 131.3); /* #4D7A12 */
+  --wl-s4: oklch(55.6% 0.168 30.9); /* #C2412F */
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --wl-bg: oklch(17.1% 0.028 267.4); /* #0A0F1C */
+  --wl-surface: oklch(21.1% 0.035 266.4); /* #111829 */
+  --wl-surface-2: oklch(24.7% 0.044 266.3); /* #172036 */
+  --wl-line: oklch(31.1% 0.05 264.7); /* #24304A */
+  --wl-line-strong: oklch(54% 0.055 267); /* control borders 3.5:1 on raised */
+  --wl-ink: oklch(94.2% 0.016 266.3); /* #E7ECF7 */
+  --wl-ink-2: oklch(72.4% 0.04 265.7); /* #9AA6C0 */
+  --wl-accent: oklch(74.9% 0.136 287.4); /* #A99FFF, primary as text 7.7:1 */
+  --wl-accent-fill: oklch(55.5% 0.23 280); /* #6656F0, white text 5:1 */
+  --wl-accent-hover: oklch(60% 0.22 282);
+  --wl-accent-ink: oklch(100% 0 0);
+  --wl-accent-soft: oklch(29% 0.08 280);
+  --wl-positive: oklch(77.3% 0.153 163.2); /* #34D399 */
+  --wl-negative: oklch(71.1% 0.166 22.2); /* #F87171 */
+  --wl-warning: oklch(83.7% 0.164 84.4); /* #FBBF24 */
+  --wl-focus: oklch(62.4% 0.21 283.4); /* #7C6CFF */
+  --wl-gradient: linear-gradient(100deg, oklch(50% 0.2 264), oklch(48% 0.24 300));
+  --wl-glow:
+    0 0 0 1px oklch(62.4% 0.21 283.4 / 0.45), 0 10px 36px -10px oklch(62.4% 0.21 283.4 / 0.6);
+  --wl-shadow: 0 1px 0 oklch(100% 0 0 / 0.03) inset;
+  --wl-s1: oklch(65.8% 0.182 260.7); /* #4C8DFF */
+  --wl-s2: oklch(70.6% 0.223 314); /* #D16BFF */
+  --wl-s3: oklch(84.7% 0.178 129.8); /* #A6E35A */
+  --wl-s4: oklch(73.2% 0.165 28.3); /* #FF7A6B */
+}
+
+@theme inline {
+  --color-bg: var(--wl-bg);
+  --color-surface: var(--wl-surface);
+  --color-surface-2: var(--wl-surface-2);
+  --color-line: var(--wl-line);
+  --color-line-strong: var(--wl-line-strong);
+  --color-ink: var(--wl-ink);
+  --color-ink-2: var(--wl-ink-2);
+  --color-accent: var(--wl-accent);
+  --color-accent-fill: var(--wl-accent-fill);
+  --color-accent-hover: var(--wl-accent-hover);
+  --color-accent-ink: var(--wl-accent-ink);
+  --color-accent-soft: var(--wl-accent-soft);
+  --color-positive: var(--wl-positive);
+  --color-negative: var(--wl-negative);
+  --color-warning: var(--wl-warning);
+  --color-focus: var(--wl-focus);
+  --color-s1: var(--wl-s1);
+  --color-s2: var(--wl-s2);
+  --color-s3: var(--wl-s3);
+  --color-s4: var(--wl-s4);
+}
+
+@theme {
+  --font-sans: "Inter Variable", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter Variable", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  /* DESIGN.md scale: 12 / 13 / 14 / 16 / 20 / 24 / 32 / 40 px. */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-2xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 2.5rem;
+  --text-4xl: 2.5rem;
+  --text-4xl--line-height: 3rem;
+  --radius-control: 0.5rem;
+  --radius-panel: 0.875rem;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  html {
+    background: var(--wl-bg);
+    color: var(--wl-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    min-height: 100dvh;
+    font-size: var(--text-base);
+    line-height: 1.55;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    line-height: 1.2;
+    letter-spacing: -0.018em;
+    text-wrap: balance;
+  }
+
+  /* Money and figures line up in columns. */
+  .num,
+  td,
+  th {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--wl-focus);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  ::selection {
+    background: var(--wl-accent-soft);
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 180ms;
+    animation-timing-function: var(--ease-out);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none !important;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .wl-panel {
+    background: var(--wl-surface);
+    border: 1px solid var(--wl-line);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--wl-shadow);
+  }
+
+  /* The one primary action of a screen: the signature gradient and the only glow. */
+  .wl-button-hero {
+    background: var(--wl-gradient);
+    color: #fff;
+    box-shadow: var(--wl-glow);
+  }
+
+  .wl-button-hero:hover {
+    background: var(--wl-gradient);
+    filter: brightness(1.08);
+  }
+
+  /* The current page in the sidebar: a raised row with a signature bar on its edge. */
+  .wl-nav-active {
+    background: var(--wl-accent-soft);
+    color: var(--wl-ink);
+    font-weight: 600;
+  }
+
+  .wl-nav-active::before {
+    content: "";
+    position: absolute;
+    left: -1rem;
+    top: 0.5rem;
+    bottom: 0.5rem;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--wl-gradient);
+  }
+
+  /* The scenario switcher: a segmented control whose border carries the four scenario colours. */
+  .wl-switcher {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: 0.875rem;
+    border: 1.5px solid transparent;
+    background:
+      linear-gradient(var(--wl-surface), var(--wl-surface)) padding-box,
+      linear-gradient(90deg, var(--wl-s1), var(--wl-s2), var(--wl-s3), var(--wl-s4)) border-box;
+  }
+
+  .wl-switcher-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    border-radius: 0.625rem;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--wl-ink-2);
+    transition: background-color 180ms var(--ease-out);
+  }
+
+  a.wl-switcher-item:hover {
+    background: var(--wl-surface-2);
+    color: var(--wl-ink);
+  }
+
+  .wl-switcher-item.is-selected {
+    background: var(--wl-surface-2);
+    color: var(--wl-ink);
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px var(--wl-line);
+  }
+
+  .wl-swatch {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 999px;
+    background: var(--swatch);
+    box-shadow: 0 0 10px var(--swatch);
+  }
+
+  /* One card per scenario: tinted by its colour, never by colour alone (the name and line style). */
+  .wl-path-card {
+    height: 100%;
+    padding: 1.25rem;
+    border-radius: var(--radius-panel);
+    border: 1px solid color-mix(in oklch, var(--path) 55%, var(--wl-line));
+    background: linear-gradient(
+      160deg,
+      color-mix(in oklch, var(--path) 14%, var(--wl-surface)),
+      var(--wl-surface) 70%
+    );
+  }
+
+  .wl-chip-strong {
+    border-color: var(--wl-accent);
+    background: var(--wl-accent-soft);
+  }
+
+  .wl-path-card.is-selected {
+    border-color: var(--path);
+    box-shadow:
+      0 0 0 1px var(--path),
+      0 10px 30px -14px var(--path);
+  }
+
+  .wl-mono {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+  }
+
+  .wl-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 1.5rem;
+    padding: 0 0.625rem;
+    border-radius: 999px;
+    border: 1px solid var(--wl-line);
+    background: var(--wl-surface-2);
+    color: var(--wl-ink);
+    font-size: var(--text-xs);
+    font-weight: 500;
+  }
+
+  .wl-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    border-radius: var(--radius-control);
+    font-weight: 600;
+    background: var(--wl-accent-fill);
+    color: var(--wl-accent-ink);
+    transition:
+      background-color 180ms var(--ease-out),
+      filter 180ms var(--ease-out);
+  }
+
+  .wl-button:hover {
+    background: var(--wl-accent-hover);
+  }
+
+  .wl-button-quiet {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0 0.875rem;
+    border-radius: var(--radius-control);
+    font-weight: 500;
+    color: var(--wl-ink);
+    border: 1px solid var(--wl-line-strong);
+    background: transparent;
+  }
+
+  .wl-button-quiet:hover {
+    background: var(--wl-surface-2);
+  }
+
+  .wl-button-danger {
+    background: var(--wl-negative);
+    color: var(--wl-surface);
+  }
+
+  .wl-button-danger:hover {
+    background: var(--wl-negative);
+    filter: brightness(0.92);
+  }
+
+  .wl-button:disabled,
+  .wl-button-quiet:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .wl-icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius-control);
+    color: var(--wl-ink-2);
+  }
+
+  .wl-icon-button:hover {
+    background: var(--wl-surface-2);
+    color: var(--wl-ink);
+  }
+
+  .wl-table {
+    /* Contains the sr-only labels, so they cannot widen the page past a scrolling table. */
+    position: relative;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+
+  .wl-table th {
+    text-align: left;
+    font-weight: 600;
+    color: var(--wl-ink-2);
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--wl-line);
+    white-space: nowrap;
+  }
+
+  .wl-table td {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--wl-line);
+    vertical-align: middle;
+  }
+
+  .wl-table .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .wl-kpi-label {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--wl-ink-2);
+  }
+
+  .wl-kpi {
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  .wl-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .wl-field > label,
+  .wl-label {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--wl-ink);
+  }
+
+  .wl-input {
+    min-height: 2.5rem;
+    padding: 0 0.75rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--wl-line-strong);
+    background: var(--wl-surface);
+    color: var(--wl-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* A file input: the browser writes its own text (in the browser's language), the button is ours. */
+  .wl-input[type="file"] {
+    padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+    line-height: 2rem;
+    color: var(--wl-ink-2);
+  }
+
+  .wl-input[type="file"]::file-selector-button {
+    margin-right: 0.75rem;
+    min-height: 2rem;
+    padding: 0 0.75rem;
+    border-radius: calc(var(--radius-control) - 2px);
+    border: 1px solid var(--wl-line-strong);
+    background: var(--wl-surface-2);
+    color: var(--wl-ink);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .wl-input[aria-invalid="true"] {
+    border-color: var(--wl-negative);
+  }
+
+  .wl-hint {
+    font-size: var(--text-sm);
+    color: var(--wl-ink-2);
+  }
+
+  .wl-error {
+    font-size: var(--text-sm);
+    color: var(--wl-negative);
+  }
+}
+
+/* The sample banner is prerendered; people with their own plan never see it (index.html sets the class). */
+.wl-own-plan .wl-sample-banner {
+  display: none;
+}

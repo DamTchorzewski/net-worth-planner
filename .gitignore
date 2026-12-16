@@ -1,0 +1,34 @@
+# Build output
+/dist
+/tmp
+/out-tsc
+/coverage
+/.angular/cache
+
+# Dependencies
+/node_modules
+
+# Tests
+/release
+/test-results
+/playwright-report
+/blob-report
+
+# Environment: only the example is tracked
+.env*
+!.env.example
+
+# Firebase CLI state
+.firebase/
+firebase-debug.log
+
+# Editors and OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Local working files and assistant worktrees
+/.scratch/
+/.claude/
