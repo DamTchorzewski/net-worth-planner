@@ -2,7 +2,7 @@
 //   node scripts/screenshots.mjs [http://localhost:4300]
 // Every page in English, light and dark, on a fresh browser profile, so the data is the invented
 // sample household. Output: docs/images/screenshots/<page>-<theme>.png (desktop) and
-// mobile-<page>-<theme>.png. Then `python scripts/hero-gif.py` makes docs/images/hero.gif.
+// mobile-<page>-<theme>.png.
 
 import { mkdirSync } from "node:fs";
 import { chromium } from "@playwright/test";
