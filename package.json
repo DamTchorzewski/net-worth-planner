@@ -28,7 +28,9 @@
     "release:package": "node scripts/package-release.mjs",
     "deploy:firebase": "node scripts/deploy-firebase.mjs",
     "health": "node scripts/health-check.mjs",
-    "prepare": "husky"
+    "prepare": "husky",
+    "readme:shots": "node scripts/readme-shots.mjs",
+    "readme:boards": "node scripts/readme-boards.mjs"
   },
   "lint-staged": {
     "*.{ts,js,mjs,html}": [
