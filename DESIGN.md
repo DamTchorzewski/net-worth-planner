@@ -8,9 +8,12 @@ jargon without an explanation next to it, the not-financial-advice note near eve
 ## What to take from the concept
 
 - **Scenario light**: each scenario is a coloured line with a soft confidence band (P10–P90) behind it; the selected one
-  is brighter, the others recede. Milestone pins on the line ("Buy house 2027", "Switch to B2B 2028").
-- **Scenario switcher** as a segmented control whose border carries the four scenario colours as one gradient.
-- **Header KPIs** in a quiet row: net worth, FIRE target, active simulation.
+  is thicker with a stronger glow and its area, the others keep their full colour with a lighter glow. Milestone pins on the line ("Buy house 2027", "Switch to B2B 2028").
+- **Scenario switcher** as a segmented control whose border carries the four scenario colours as one gradient. On the
+  overview it is centred and larger: each path has a kicker (Selected / Baseline / Path A–C) with its colour dot over
+  its name; on a phone the four paths sit in a 2 x 2 grid.
+- **Header KPIs** in a quiet row: net worth, FIRE target, active simulation; on wide screens a small label over a larger
+  figure.
 - **Right rail for Monte Carlo**: a ring with the success probability, three key numbers, stress tests as rows with a
   verdict (Safe / Caution / At risk), one primary action.
 - **Bottom band**: Sankey of income → taxes / fixed costs / savings, allocation flow, one card per scenario.

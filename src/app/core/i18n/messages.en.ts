@@ -176,6 +176,8 @@ export const en = {
     mcBand: "P10–P90 range",
     mcMore: "Open the stress test",
     scenarioSwitch: "Scenarios",
+    selectedPath: "Selected",
+    basePath: "Baseline",
     baseline: "Baseline plan",
     addPath: "Add a path",
     chartRange: (from: number, to: number) => `Net worth projection ${from}–${to}`,

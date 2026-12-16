@@ -59,33 +59,42 @@ import { PageHeader } from "../../shared/ui/page-header";
         </section>
       } @else {
         @if (selProj(); as proj) {
-          <div
-            role="group"
-            [attr.aria-label]="t().dashboard.scenarioSwitch"
-            class="wl-switcher mb-6"
-          >
-            @for (path of store.paths(); track path.id) {
-              <button
-                type="button"
-                class="wl-switcher-item"
-                [class.is-selected]="path.id === store.selected()?.id"
-                [attr.aria-pressed]="path.id === store.selected()?.id"
-                (click)="store.selectPath(path.id)"
-              >
-                <span
-                  class="wl-swatch"
+          <!-- The paths as one centred switch: a coloured kicker over each name, as in the concept. -->
+          <div class="mb-6 flex justify-center">
+            <div
+              role="group"
+              [attr.aria-label]="t().dashboard.scenarioSwitch"
+              class="wl-switcher wl-switcher-lg"
+            >
+              @for (path of store.paths(); track path.id) {
+                <button
+                  type="button"
+                  class="wl-switcher-item"
+                  [class.is-selected]="path.id === store.selected()?.id"
+                  [attr.aria-pressed]="path.id === store.selected()?.id"
                   [style.--swatch]="'var(--wl-s' + (path.slot + 1) + ')'"
-                  aria-hidden="true"
-                ></span>
-                {{ pathName(path) }}
-              </button>
-            }
-            @if (store.canFork()) {
-              <a class="wl-switcher-item" [routerLink]="i18n.link('/scenarios')">
-                <svg [wlIcon]="icons.Plus" [size]="16"></svg>
-                {{ t().dashboard.addPath }}
-              </a>
-            }
+                  (click)="store.selectPath(path.id)"
+                >
+                  <span class="wl-switcher-kicker" aria-hidden="true">
+                    <span class="wl-swatch"></span>
+                    {{
+                      path.id === store.selected()?.id
+                        ? t().dashboard.selectedPath
+                        : path.slot === 0
+                          ? t().dashboard.basePath
+                          : t().scenarios.pathLetter("ABC"[path.slot - 1] ?? "")
+                    }}
+                  </span>
+                  <span>{{ pathName(path) }}</span>
+                </button>
+              }
+              @if (store.canFork()) {
+                <a class="wl-switcher-item" [routerLink]="i18n.link('/scenarios')">
+                  <svg [wlIcon]="icons.Plus" [size]="16"></svg>
+                  {{ t().dashboard.addPath }}
+                </a>
+              }
+            </div>
           </div>
 
           <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
@@ -109,7 +118,11 @@ import { PageHeader } from "../../shared/ui/page-header";
                   </p>
                 }
               </div>
-              <wl-chart [options]="chart()" [label]="chartLabel()" height="380px" />
+              <wl-chart
+                [options]="chart()"
+                [label]="chartLabel()"
+                height="clamp(320px, 52vh, 520px)"
+              />
               <details class="mt-2">
                 <summary class="cursor-pointer py-2 text-sm font-semibold">
                   {{ t().common.showData }}
@@ -304,7 +317,8 @@ import { PageHeader } from "../../shared/ui/page-header";
             </aside>
           </div>
 
-          <div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
+          <!-- Where the money goes, next to the paths (two columns on wide screens). -->
+          <div class="mt-6 grid gap-6 xl:grid-cols-2">
             @if (flowYear(); as fy) {
               <section aria-labelledby="flow-title" class="wl-panel min-w-0 p-5">
                 <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
@@ -351,62 +365,70 @@ import { PageHeader } from "../../shared/ui/page-header";
                 }
               </section>
             }
+            <section
+              aria-labelledby="paths-title"
+              [attr.class]="flowYear() ? 'min-w-0' : 'min-w-0 xl:col-span-2'"
+            >
+              <h2 id="paths-title" class="sr-only">{{ t().dashboard.paths }}</h2>
+              <div
+                [attr.class]="
+                  flowYear()
+                    ? 'grid h-full gap-4 sm:grid-cols-2'
+                    : 'grid h-full gap-4 sm:grid-cols-2 xl:grid-cols-4'
+                "
+              >
+                @for (path of store.paths(); track path.id) {
+                  <article
+                    class="wl-path-card"
+                    [class.is-selected]="path.id === store.selected()?.id"
+                    [style.--path]="'var(--wl-s' + (path.slot + 1) + ')'"
+                    [attr.aria-labelledby]="'path-' + path.id"
+                  >
+                    <h3 [id]="'path-' + path.id" class="flex items-center gap-2 font-semibold">
+                      <svg width="22" height="8" aria-hidden="true" class="shrink-0">
+                        <line
+                          x1="1"
+                          y1="4"
+                          x2="21"
+                          y2="4"
+                          [attr.stroke]="'var(--wl-s' + (path.slot + 1) + ')'"
+                          stroke-width="3"
+                          stroke-linecap="round"
+                          [attr.stroke-dasharray]="dash(path.slot)"
+                        />
+                      </svg>
+                      {{ pathName(path) }}
+                    </h3>
+                    @if (path.note) {
+                      <p class="mt-1 text-sm text-ink-2">{{ path.note }}</p>
+                    }
+                    @if (path.projection.years.at(-1); as last) {
+                      <p class="mt-3 text-sm text-ink-2">{{ t().dashboard.endValue(last.year) }}</p>
+                      <p class="num text-2xl font-semibold tracking-tight">
+                        {{ fmt.money(last.netWorth, undefined, { whole: true }) }}
+                      </p>
+                    }
+                    @if (path.comparison; as c) {
+                      <p
+                        class="num mt-1 text-sm"
+                        [class.text-positive]="c.end.difference > 0"
+                        [class.text-negative]="c.end.difference < 0"
+                      >
+                        {{ fmt.money(c.end.difference, undefined, { whole: true, signed: true }) }}
+                        {{ t().scenarios.vsBaseline }}
+                      </p>
+                    } @else if (pins().length > 0 && path.id === store.selected()?.id) {
+                      <ul class="mt-4 flex flex-wrap gap-2">
+                        @for (pin of pins(); track pin.label) {
+                          <li class="wl-chip">{{ pin.label }} ({{ pin.x }})</li>
+                        }
+                      </ul>
+                    }
+                  </article>
+                }
+              </div>
+            </section>
           </div>
-
-          <section aria-labelledby="paths-title" class="mt-6">
-            <h2 id="paths-title" class="sr-only">{{ t().dashboard.paths }}</h2>
-            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              @for (path of store.paths(); track path.id) {
-                <article
-                  class="wl-path-card"
-                  [class.is-selected]="path.id === store.selected()?.id"
-                  [style.--path]="'var(--wl-s' + (path.slot + 1) + ')'"
-                  [attr.aria-labelledby]="'path-' + path.id"
-                >
-                  <h3 [id]="'path-' + path.id" class="flex items-center gap-2 font-semibold">
-                    <svg width="22" height="8" aria-hidden="true" class="shrink-0">
-                      <line
-                        x1="1"
-                        y1="4"
-                        x2="21"
-                        y2="4"
-                        [attr.stroke]="'var(--wl-s' + (path.slot + 1) + ')'"
-                        stroke-width="3"
-                        stroke-linecap="round"
-                        [attr.stroke-dasharray]="dash(path.slot)"
-                      />
-                    </svg>
-                    {{ pathName(path) }}
-                  </h3>
-                  @if (path.note) {
-                    <p class="mt-1 text-sm text-ink-2">{{ path.note }}</p>
-                  }
-                  @if (path.projection.years.at(-1); as last) {
-                    <p class="mt-3 text-sm text-ink-2">{{ t().dashboard.endValue(last.year) }}</p>
-                    <p class="num text-2xl font-semibold tracking-tight">
-                      {{ fmt.money(last.netWorth, undefined, { whole: true }) }}
-                    </p>
-                  }
-                  @if (path.comparison; as c) {
-                    <p
-                      class="num mt-1 text-sm"
-                      [class.text-positive]="c.end.difference > 0"
-                      [class.text-negative]="c.end.difference < 0"
-                    >
-                      {{ fmt.money(c.end.difference, undefined, { whole: true, signed: true }) }}
-                      {{ t().scenarios.vsBaseline }}
-                    </p>
-                  } @else if (pins().length > 0 && path.id === store.selected()?.id) {
-                    <ul class="mt-4 flex flex-wrap gap-2">
-                      @for (pin of pins(); track pin.label) {
-                        <li class="wl-chip">{{ pin.label }} ({{ pin.x }})</li>
-                      }
-                    </ul>
-                  }
-                </article>
-              }
-            </div>
-          </section>
 
           <aside class="mt-6 text-sm text-ink-2" [attr.aria-label]="t().plan.assumptions">
             <p>
