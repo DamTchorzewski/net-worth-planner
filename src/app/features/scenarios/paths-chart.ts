@@ -5,7 +5,7 @@ import { type ChartPin, type LineSeries, lineChart } from "../../shared/charts/o
 
 /**
  * Every path's net worth on one timeline: the selected path is drawn first, thick, with its area and
- * the pins; the others recede. Each keeps its slot's colour, line style and marker.
+ * the pins; the others stay in full colour with a lighter glow, thinner. Each keeps its slot's colour, line style and marker.
  */
 export function pathsChart(
   paths: readonly PlanPath[],
@@ -31,7 +31,7 @@ export function pathsChart(
     slot: p.slot,
     strong: p.id === selectedId,
     area: p.id === selectedId,
-    muted: p.id !== selectedId,
+    glow: p.id !== selectedId,
   }));
   return lineChart(
     palette,

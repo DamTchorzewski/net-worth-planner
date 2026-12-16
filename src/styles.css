@@ -315,6 +315,50 @@
     box-shadow: inset 0 0 0 1px var(--wl-line);
   }
 
+  /* The overview's switch: larger, two lines per path (kicker in the path's colour, then the name). */
+  .wl-switcher-lg {
+    padding: 0.375rem;
+    border-radius: 1.125rem;
+    border-width: 2px;
+    box-shadow:
+      0 0 28px -8px color-mix(in oklch, var(--wl-s2) 55%, transparent),
+      0 0 28px -8px color-mix(in oklch, var(--wl-s4) 45%, transparent);
+  }
+  .wl-switcher-lg .wl-switcher-item {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.125rem;
+    min-height: 3.5rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: 0.875rem;
+    text-align: center;
+  }
+  /* Phones: the paths in a 2 x 2 grid that fills the width. */
+  @media (width < 40rem) {
+    .wl-switcher-lg {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      width: 100%;
+    }
+  }
+  @media (width >= 40rem) {
+    .wl-switcher-lg .wl-switcher-item {
+      padding-inline: 1.5rem;
+    }
+  }
+  .wl-switcher-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--wl-ink);
+  }
+  .wl-switcher-lg .wl-switcher-item.is-selected {
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--swatch) 70%, transparent);
+  }
+
   .wl-swatch {
     width: 0.625rem;
     height: 0.625rem;

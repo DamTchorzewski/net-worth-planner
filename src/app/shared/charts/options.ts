@@ -14,6 +14,8 @@ export interface LineSeries {
   slot?: number;
   /** Recede behind the selected series. */
   muted?: boolean;
+  /** A lighter glow in the dark theme, for lines drawn next to a strong one. */
+  glow?: boolean;
 }
 
 /** A milestone pinned on the first series: a plan event or a goal reached. */
@@ -76,12 +78,18 @@ export function lineChart(
     textStyle: { fontFamily: palette.font, color: palette.ink2 },
     grid: { left: 8, right: 16, top: 36, bottom: 8, containLabel: true },
     legend: {
+      // One row that pages on a narrow chart, so it never runs into the plot below.
+      type: "scroll",
       top: 0,
       left: 0,
+      right: 0,
       icon: "roundRect",
       itemWidth: 14,
       itemHeight: 4,
       textStyle: { color: palette.ink2, fontFamily: palette.font },
+      pageIconColor: palette.ink2,
+      pageIconInactiveColor: palette.line,
+      pageTextStyle: { color: palette.ink2 },
       show: series.length > 1 || !!band,
       data: [...series.map((x) => x.name), ...(band ? [band.name] : [])],
     },
@@ -148,7 +156,9 @@ export function lineChart(
           color: s.color,
           type: s.dashed ? [6, 4] : SCENARIO_DASH[s.slot ?? 0],
           opacity: s.muted ? 0.6 : 1,
-          ...(s.strong && palette.dark ? { shadowBlur: 14, shadowColor: s.color } : {}),
+          ...(palette.dark && (s.strong || s.glow)
+            ? { shadowBlur: s.strong ? 14 : 8, shadowColor: s.color }
+            : {}),
         },
         itemStyle: { color: s.color, borderColor: palette.surface, borderWidth: 1.5 },
         areaStyle: s.area

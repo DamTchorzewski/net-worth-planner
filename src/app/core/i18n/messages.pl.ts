@@ -185,6 +185,8 @@ export const pl: Messages = {
     mcBand: "Zakres P10–P90",
     mcMore: "Otwórz test odporności",
     scenarioSwitch: "Scenariusze",
+    selectedPath: "Wybrana",
+    basePath: "Bazowa",
     baseline: "Plan bazowy",
     addPath: "Dodaj ścieżkę",
     chartRange: (from: number, to: number) => `Prognoza majątku netto ${from}–${to}`,
