@@ -30,7 +30,7 @@
     "health": "node scripts/health-check.mjs",
     "prepare": "husky",
     "readme:shots": "node scripts/readme-shots.mjs",
-    "readme:boards": "node scripts/readme-boards.mjs"
+    "readme:showcase": "node scripts/readme-showcase.mjs"
   },
   "lint-staged": {
     "*.{ts,js,mjs,html}": [

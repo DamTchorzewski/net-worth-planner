@@ -1,4 +1,4 @@
-// Boards for the README (see scripts/readme-boards.mjs): WealthLab "Deep Space Ink" palette, violet to blue.
+// Boards for the README (see scripts/readme-showcase.mjs): WealthLab "Deep Space Ink" palette, violet to blue.
 export default {
   name: "WealthLab",
   tagline: "A household net-worth planner with a Monte Carlo stress test",

@@ -12,7 +12,7 @@ Net worth, cash flow, loans and Polish 2026 taxes, scenario paths on one chart a
   <a href="https://wealthlab.damreboot.pl"><img alt="Live demo" src="https://img.shields.io/badge/demo-wealthlab.damreboot.pl-7c6cff?style=flat"></a>
 </p>
 
-<p align="center"><img src="docs/images/boards/hero.png" alt="WealthLab on a laptop and a phone: the overview of the sample household with four paths and the chance of success, and the stress test result on the phone" width="100%"></p>
+<p align="center"><img src="docs/images/showcase.gif" alt="WealthLab on a laptop and a phone: the overview, net worth, the Monte Carlo simulation, scenarios, cash flow and loans" width="100%"></p>
 
 > **Status:** `v1.0.0` (2026-12-16), live at [wealthlab.damreboot.pl](https://wealthlab.damreboot.pl); what works
 > and what is left is in [docs/status.md](docs/status.md). WealthLab is a planning tool, not financial advice.
@@ -76,26 +76,6 @@ unless you export it ([docs/privacy.md](docs/privacy.md)).
 | Hosting | Firebase Hosting (static, no back end)                                                     |
 
 Code, comments, documentation and commits are in English; the app speaks Polish and English.
-
-## Screenshots
-
-<p align="center"><img src="docs/images/hero.gif" alt="The overview of the sample household with four paths, a path picked in the switcher, the stress test running 10 000 paths, the year's cash flow as a Sankey and the overview again in the light theme" width="100%"></p>
-
-<p align="center"><img src="docs/images/boards/simulation.png" alt="The stress test: run settings, a 100% chance of success and the range of outcomes over 10 000 paths" width="100%"></p>
-
-<p align="center"><img src="docs/images/boards/scenarios.png" alt="Scenarios: the baseline and three paths on one net-worth chart" width="100%"></p>
-
-<p align="center"><img src="docs/images/boards/cashflow.png" alt="Cash flow: the year's figures and where the money goes, as a Sankey diagram" width="100%"></p>
-
-<p align="center"><img src="docs/images/boards/net-worth.png" alt="Net worth: assets and liabilities with the allocation by kind" width="100%"></p>
-
-<p align="center"><img src="docs/images/boards/loans.png" alt="Loans: a 500 PLN monthly overpayment compared as a shorter term or a lower instalment" width="100%"></p>
-
-<p align="center"><img src="docs/images/boards/phones.png" alt="WealthLab on three phones: the overview, the stress test result and the cash flow" width="100%"></p>
-
-All data in the images is the invented sample household. Regenerate the boards with `pnpm readme:shots` and
-`pnpm readme:boards`; the GIF comes from `node scripts/hero.mjs`, and every page in both themes is in
-[docs/images/screenshots/](docs/images/screenshots/) (`node scripts/screenshots.mjs`).
 
 ## Quick start
 
@@ -183,7 +163,7 @@ Contributions are welcome: read [.github/CONTRIBUTING.md](.github/CONTRIBUTING.m
 
 ---
 
-<p align="center"><a href="https://damreboot.pl"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/company-dark.svg"><img src="docs/images/damreboot/company-light.svg" alt="damreboot.pl: company website" height="36"></picture></a><a href="https://www.linkedin.com/in/damian-tchorzewski-3b2388275/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/linkedin-dark.svg"><img src="docs/images/damreboot/linkedin-light.svg" alt="LinkedIn: let's connect" height="36"></picture></a><a href="mailto:damianchabracki@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/email-dark.svg"><img src="docs/images/damreboot/email-light.svg" alt="E-mail: write to me" height="36"></picture></a><a href="https://github.com/DamTchorzewski/net-worth-planner/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/release-dark.svg"><img src="docs/images/damreboot/release-light.svg" alt="MIT licence and the latest release" height="36"></picture></a></p>
+<p align="center"><a href="https://damreboot.pl"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/company-dark.svg"><img src="docs/images/damreboot/company-light.svg" alt="damreboot.pl: company website" height="36"></picture></a><a href="https://www.linkedin.com/in/damian-tchorzewski-3b2388275/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/linkedin-dark.svg"><img src="docs/images/damreboot/linkedin-light.svg" alt="LinkedIn: let's connect" height="36"></picture></a><a href="mailto:damianchabracki@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/email-dark.svg"><img src="docs/images/damreboot/email-light.svg" alt="E-mail: write to me" height="36"></picture></a><a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/license-dark.svg"><img src="docs/images/damreboot/license-light.svg" alt="MIT License" height="36"></picture></a><a href="https://github.com/DamTchorzewski/net-worth-planner/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/version-dark.svg"><img src="docs/images/damreboot/version-light.svg" alt="Latest release v1.0.0" height="36"></picture></a></p>
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/damreboot/engineered-dark.svg"><img src="docs/images/damreboot/engineered-light.svg" alt="" height="33" align="middle"></picture> Engineered by <b>Damian Chabracki</b> (DamReboot IT)

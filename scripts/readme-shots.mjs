@@ -1,6 +1,6 @@
 // Raw screenshots for the README boards: desktop at 1440x900 scale 2, phone at 390x844 scale 3, dark theme,
 // the invented sample household on a fresh profile. Run: pnpm readme:shots (live site; SITE_URL=http://localhost:4300
-// for a local preview), then pnpm readme:boards.
+// for a local preview), then pnpm readme:showcase.
 import fs from "node:fs";
 import { chromium } from "@playwright/test";
 
