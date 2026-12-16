@@ -80,7 +80,8 @@ await check("security headers", async () => {
 // 3. Hashed bundles are cached for good.
 const html = await (await get("/")).text();
 await check("hashed JS is cached for a year", async () => {
-  const chunk = html.match(/(?:src|href)="\/?(main-[A-Z0-9]+\.js)"/)?.[1];
+  // The page names main through public/boot.js (data-main) since the app starts after the first paint.
+  const chunk = html.match(/(?:src|href|data-main)="\/?(main-[A-Z0-9]+\.js)"/)?.[1];
   expect(chunk, "no hashed main bundle in the page");
   const res = await get(`/${chunk}`);
   expect(res.status === 200, `HTTP ${res.status}`);
