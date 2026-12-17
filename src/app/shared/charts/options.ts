@@ -277,10 +277,10 @@ export function sankeyChart(
       {
         type: "sankey",
         left: 8,
-        right: compact ? 112 : 160,
+        right: compact ? 128 : 160,
         top: 8,
         bottom: 8,
-        nodeGap: compact ? 14 : 12,
+        nodeGap: compact ? 18 : 12,
         nodeWidth: 12,
         itemStyle: { borderRadius: 3 },
         draggable: false,

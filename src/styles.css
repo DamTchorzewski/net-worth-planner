@@ -337,10 +337,10 @@
     border-radius: 0.875rem;
     text-align: center;
   }
-  /* Phones and tablets: the paths become separate chips in one row that scrolls sideways, each framed
-     in its own colour; the page's padding is kept, the row runs to the screen's edge. */
+  /* Phones and tablets: the paths become separate chips in one row that scrolls sideways (the
+     overview and the paths tab), each framed in its own colour; the row runs to the screen's edge. */
   @media (width < 64rem) {
-    .wl-switcher-lg {
+    .wl-switcher-scroll {
       display: flex;
       flex-wrap: nowrap;
       gap: 0.5rem;
@@ -356,7 +356,7 @@
       background: none;
       box-shadow: none;
     }
-    .wl-switcher-lg .wl-switcher-item {
+    .wl-switcher-scroll .wl-switcher-item {
       flex: none;
       scroll-snap-align: start;
       align-items: flex-start;
@@ -369,17 +369,20 @@
       border: 1.5px solid color-mix(in oklch, var(--swatch, var(--wl-line)) 70%, transparent);
       background: color-mix(in oklch, var(--swatch, var(--wl-surface)) 10%, var(--wl-surface));
     }
-    .wl-switcher-lg .wl-switcher-item > span:last-child {
+    .wl-switcher-scroll .wl-switcher-item > span:last-child {
       overflow: hidden;
       max-width: 100%;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .wl-switcher-lg .wl-switcher-item.is-selected {
+    .wl-switcher-scroll .wl-switcher-item.is-selected {
       background: color-mix(in oklch, var(--swatch) 20%, var(--wl-surface));
       box-shadow: 0 0 16px -4px var(--swatch);
     }
-    .wl-switcher-lg .wl-switcher-kicker {
+    .wl-switcher-scroll .wl-switcher-item:not(:has(.wl-switcher-kicker)) {
+      align-items: center;
+    }
+    .wl-switcher-scroll .wl-switcher-kicker {
       color: var(--swatch, var(--wl-ink));
     }
   }
