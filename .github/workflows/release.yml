@@ -4,7 +4,8 @@
 # docs/deployment.md) and a manual run on a tag. It never runs on a branch push. The live demo is
 # deployed from main by deploy.yml, not from here.
 # Steps: the full CI on the tag, the production build, a zip of the build with SHA256SUMS.txt, release
-# notes for this tag only from git-cliff, then `gh release create` (a `-rc.N` tag makes a pre-release).
+# notes (docs/releases/<tag>.md, then this tag's changes from git-cliff), then `gh release create`
+# (a `-rc.N` tag makes a pre-release).
 # Secrets: none (GITHUB_TOKEN with contents: write on the publish job only).
 # Standard: reops/standards/open-source.md (global, outside this repo)
 
@@ -58,8 +59,12 @@ jobs:
       - name: Package the build
         run: pnpm release:package "${GITHUB_REF_NAME}"
 
+      # The highlights written by hand (docs/releases/<tag>.md, if any), then the changes from git-cliff.
       - name: Release notes
-        run: pnpm exec git-cliff --latest --strip header --output release-notes.md
+        run: |
+          pnpm exec git-cliff --latest --strip header --output changes.md
+          { if [ -f "docs/releases/${GITHUB_REF_NAME}.md" ]; then cat "docs/releases/${GITHUB_REF_NAME}.md"; echo; fi
+            cat changes.md; } > release-notes.md
 
       - name: Create the GitHub release
         env:
