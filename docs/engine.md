@@ -79,6 +79,12 @@ path, the share of paths whose money lasts, the chance of reaching the first goa
 median year money runs out. `stressCases` builds the four stress tests; `verdict` maps a share of
 holding paths to safe, caution or at risk. Volatilities and correlations are in `defaults.ts`.
 
+`safeWithdrawalRate(input, {seed, model, paths, inflation})` (`withdrawal.ts`) mixes the plan's accounts by
+their start balances (real estate left out), draws the same correlated yearly returns, and halves the interval
+to the highest first-year withdrawal (raised with inflation every year, taken at each year's end) that lasts
+30 years in 90 % of the markets, rounded down to 0.01 %. Tested: zero volatility gives the annuity rate, a zero
+real return gives 1/30, more volatility or more confidence gives a lower rate, one seed repeats exactly.
+
 Tests: normal and t draws have the expected moments, the correlation factorises, zero volatility
 reproduces the projection, slices give identical results in any order, percentiles are ordered,
 a plan that overspends fails, 10 000 paths × 50 years with fat tails run in under 3 s on one thread.

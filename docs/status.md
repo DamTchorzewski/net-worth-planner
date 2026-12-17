@@ -21,6 +21,10 @@ What works, what waits and what is missing in WealthLab, as of **2026-12-16**. T
 
 - The DESIGN.md look ("Deep Space Ink", OKLCH tokens, Inter and JetBrains Mono, ECharts theme) on the
   shell and every page; the overview follows the concept (switcher, pins, goal ring, Sankey, path card).
+- Second concept pass (2026-12-17, [concept-review.md](concept-review.md)): the phone layout with a bottom tab
+  bar (Multiverse, Monte Carlo, Cash flow, Paths), tiles and path chips, the Monte Carlo tab, swipeable path
+  cards; the overview's run button runs the simulation in place; the safe withdrawal rate; the Sankey splits
+  savings by account kind; the chart's Export (SVG, CSV) and View (today's money, range) menus.
 
 - Angular 22.3 zoneless shell: sidebar (dialog on phones), skip link, Polish at `/`, English at `/en`,
   theme system/light/dark without a flash.

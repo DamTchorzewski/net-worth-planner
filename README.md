@@ -22,7 +22,7 @@ Net worth, cash flow, loans and Polish 2026 taxes, scenario paths on one chart a
 - **Net worth today**: accounts, investments and property in several currencies (dated rates, optional NBP rates),
   debts, quarterly snapshots and the history chart.
 - **Cash flow**: incomes, expenses, contributions to IKE, IKZE, PPK and savings, one-off events, and the year as a
-  Sankey diagram.
+  Sankey diagram from income to taxes, costs and savings, and on to the accounts the savings land in.
 - **Loans**: equal or decreasing instalments, rate changes, overpayments that shorten the term or lower the
   instalment, side by side.
 - **Taxes**: Polish 2026 rules per person (scale, flat 19 %, lump sum, ZUS and health contributions, PPK, IKZE, Belka)
@@ -30,13 +30,14 @@ Net worth, cash flow, loans and Polish 2026 taxes, scenario paths on one chart a
 - **Up to four futures**: paths forked from the plan, each storing only what it changes, on one chart with the
   difference at 5, 10 and 20 years and the year one pulls ahead ([ADR 0007](docs/adr/0007-scenarios-as-overlays.md)).
 - **Stress test**: 10 000 seeded Monte Carlo paths in Web Workers, normal or fat-tailed returns with correlated
-  assets, a P10–P90 fan chart, the chance of success and four stress tests with a verdict
-  ([ADR 0008](docs/adr/0008-monte-carlo-model.md)).
+  assets, a P10–P90 fan chart, the chance of success, the safe withdrawal rate and four stress tests with a verdict
+  ([ADR 0008](docs/adr/0008-monte-carlo-model.md)); the overview runs it in place.
 - **Your data, your file**: JSON and encrypted backups (Argon2id + AES-GCM), CSV of the projection, share links in
   the URL fragment with names hidden and amounts scaled, CSV/OFX bank statements read in the browser
   ([docs/import-export.md](docs/import-export.md)).
 - **Private and offline**: IndexedDB on your device, a CSP that allows no other origin, an installable app that
-  works offline after the first visit; Polish and English, light and dark, tested for WCAG 2.2 AA.
+  works offline after the first visit, with its own phone layout (a bottom tab bar: Multiverse, Monte Carlo,
+  Cash flow, Paths); Polish and English, light and dark, tested for WCAG 2.2 AA.
 
 ## How it compares
 

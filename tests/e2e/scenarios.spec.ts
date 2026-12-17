@@ -3,6 +3,7 @@ import { ready, trackErrors } from "./helpers";
 
 test("a forked path with its own event is compared, survives a reload and can be deleted", async ({
   page,
+  isMobile,
 }) => {
   const errors = trackErrors(page);
   await page.goto("/en/scenarios");
@@ -51,6 +52,14 @@ test("a forked path with its own event is compared, survives a reload and can be
   await expect(
     page.getByRole("group", { name: "Scenarios" }).getByRole("button", { name: "World trip" }),
   ).toHaveAttribute("aria-pressed", "true");
+  // The path cards: on the overview on wide screens, on the cash flow tab on a phone.
+  if (isMobile) {
+    await page
+      .getByRole("navigation", { name: "Sections" })
+      .getByRole("link", { name: "Cash flow" })
+      .click();
+    await ready(page);
+  }
   await expect(page.getByRole("article", { name: "World trip" })).toContainText(
     "against the baseline",
   );

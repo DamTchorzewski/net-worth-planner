@@ -28,19 +28,29 @@ async function shoot(opts, name, file) {
   const page = await context.newPage();
   await page.goto(`${BASE}/en${name === "overview" ? "" : `/${name}`}`);
   await page.locator("main h1").first().waitFor();
+  // The sample stays; its banner goes, so the overview opens on the figures as a returning visit does.
+  if (name === "overview") {
+    await page.locator('html[data-app="ready"]').waitFor({ state: "attached" });
+    await page.getByRole("button", { name: "Keep the sample and edit it" }).click();
+    await page.getByRole("heading", { name: "You are looking at a sample household" }).waitFor({
+      state: "detached",
+    });
+  }
   if (name === "simulation") {
-    await page.getByRole("button", { name: /^Run [\d,]+ simulations$/ }).click();
+    await page.getByRole("button", { name: /^Run [\d,]+ Monte Carlo simulations$/ }).click();
     await page
       .getByTestId("sim-status")
       .filter({ hasText: "simulated" })
       .waitFor({ timeout: 30_000 });
-    // On a phone the results sit below the run settings.
-    if (opts.isMobile)
-      await page.getByRole("heading", { name: "How often the plan holds" }).evaluate((h) => {
-        h.scrollIntoView({ block: "start" });
-        globalThis.scrollBy(0, -96);
-      });
+    // A phone opens on the result: scroll back to the ring after the run.
+    if (opts.isMobile) await page.evaluate(() => globalThis.scrollTo(0, 0));
   }
+  // A phone's cash flow tab: the diagram and the path cards under it.
+  if (name === "cashflow" && opts.isMobile)
+    await page.getByRole("heading", { name: /^Where the money goes in/ }).evaluate((h) => {
+      h.scrollIntoView({ block: "start" });
+      globalThis.scrollBy(0, -12);
+    });
   if (name === "loans") {
     await page.getByLabel("Overpayment", { exact: true }).fill("500");
     await page.getByLabel("Overpayment", { exact: true }).blur();
