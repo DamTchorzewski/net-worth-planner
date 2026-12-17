@@ -38,6 +38,7 @@ async function replaceFromPreview(page: Page) {
 
 test("a plan backed up to JSON opens again after the plan changed, and nothing leaves the browser", async ({
   page,
+  isMobile,
   baseURL,
 }) => {
   const errors = trackErrors(page);
@@ -78,7 +79,10 @@ test("a plan backed up to JSON opens again after the plan changed, and nothing l
   await replaceFromPreview(page);
   await page.goto("/en");
   await ready(page);
-  await expect(page.getByRole("region", { name: "Plan summary" })).toContainText("Anna & Piotr");
+  // Wide screens name the plan in the summary line; a phone shows its net worth as a tile.
+  if (isMobile) await expect(page.getByTestId("tile-net-worth")).toHaveText(/PLN\s[\d,]+/);
+  else
+    await expect(page.getByRole("region", { name: "Plan summary" })).toContainText("Anna & Piotr");
 
   await page.goto("/en/data");
   await ready(page);

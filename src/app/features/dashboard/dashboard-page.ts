@@ -130,7 +130,7 @@ import { pathsCsv } from "./paths-csv";
             <div
               role="group"
               [attr.aria-label]="t().dashboard.scenarioSwitch"
-              class="wl-switcher wl-switcher-lg"
+              class="wl-switcher wl-switcher-lg wl-switcher-scroll"
             >
               @for (path of store.paths(); track path.id) {
                 <button

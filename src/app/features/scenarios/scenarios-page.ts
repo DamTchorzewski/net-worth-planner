@@ -1,3 +1,4 @@
+import { Viewport } from "../../core/layout/viewport";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -46,26 +47,27 @@ interface Row<T> {
     }
 
     @if (store.paths().length > 0) {
-      <div role="group" [attr.aria-label]="t().dashboard.scenarioSwitch" class="wl-switcher mb-6">
+      <div
+        role="group"
+        [attr.aria-label]="t().dashboard.scenarioSwitch"
+        class="wl-switcher wl-switcher-scroll mb-6"
+      >
         @for (p of store.paths(); track p.id) {
           <button
             type="button"
             class="wl-switcher-item"
             [class.is-selected]="p.id === store.selected()?.id"
             [attr.aria-pressed]="p.id === store.selected()?.id"
+            [style.--swatch]="'var(--wl-s' + (p.slot + 1) + ')'"
             (click)="store.selectPath(p.id)"
           >
-            <span
-              class="wl-swatch"
-              [style.--swatch]="'var(--wl-s' + (p.slot + 1) + ')'"
-              aria-hidden="true"
-            ></span>
+            <span class="wl-swatch" aria-hidden="true"></span>
             {{ label(p) }}
           </button>
         }
       </div>
 
-      <section aria-labelledby="paths-chart-title" class="wl-panel p-5">
+      <section aria-labelledby="paths-chart-title" class="wl-panel p-3 lg:p-5">
         <h2 id="paths-chart-title" class="mb-2 text-lg font-semibold">{{ s().chartTitle }}</h2>
         <wl-chart [options]="chart()" [label]="chartLabel()" height="400px" />
         <details class="mt-2">
@@ -451,6 +453,7 @@ export class ScenariosPage {
   protected readonly fmt = inject(Format);
   private readonly confirm = inject(Confirm);
   private readonly chartTheme = inject(ChartTheme);
+  private readonly viewport = inject(Viewport);
   protected readonly t = this.i18n.t;
   protected readonly s = computed(() => this.t().scenarios);
 
@@ -503,6 +506,7 @@ export class ScenariosPage {
         axis: (v) => this.fmt.compactMoney(v, cur),
         value: (v) => this.fmt.money(v, cur, { whole: true }),
       },
+      { legend: !this.viewport.phone() },
     );
   });
 

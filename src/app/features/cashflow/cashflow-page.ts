@@ -118,7 +118,7 @@ import { Viewport } from "../../core/layout/viewport";
               <wl-chart
                 [options]="sankeyOptions()"
                 [label]="sankeyLabel()"
-                [height]="viewport.phone() ? '360px' : '440px'"
+                [height]="viewport.phone() ? '400px' : '440px'"
               />
             }
             <details class="mt-2">
@@ -148,11 +148,11 @@ import { Viewport } from "../../core/layout/viewport";
 
           <!-- Phones: the paths as swipeable cards (on wide screens they are on the overview). -->
           @if (store.paths().length > 0) {
-            <section aria-labelledby="cards-title" class="mt-6 max-lg:order-3 lg:hidden">
+            <div class="mt-6 max-lg:order-3 lg:hidden">
               <h2 id="cards-title" class="text-xl font-semibold">{{ t().cashflow.cardsTitle }}</h2>
               <p class="wl-hint mb-3">{{ t().cashflow.cardsHint }}</p>
               <wl-path-deck [label]="t().cashflow.cardsTitle" />
-            </section>
+            </div>
           }
         </section>
       }

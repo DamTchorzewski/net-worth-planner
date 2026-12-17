@@ -47,7 +47,10 @@ export function yearSankey(
     add(`in:${f.id}`, f.name, p.accent);
     links.push({ source: `in:${f.id}`, target: "budget", value: amount(f.id) });
   }
-  if (incomes > 0) {
+  // On a phone the incomes are the budget itself when nothing else flows in (three columns, not four).
+  const onlyIncome = compact && eventsInOf(h, y.year) === 0 && y.netCashFlow.toNumber() >= 0;
+  if (onlyIncome) nodes[0] = { key: "budget", label: c.kpiIncome, color: p.accent };
+  else if (incomes > 0) {
     add("in:all", c.kpiIncome, p.accent);
     links.push({ source: "in:all", target: "budget", value: incomes });
   }
@@ -111,6 +114,14 @@ export function yearSankey(
   keep(h.accounts.find((a) => a.wrapper === "ppk")?.kind ?? "pension", y.withheld.toNumber());
   keep(kindOf(place.mainAccountId) ?? "surplus", net);
   const savings = [...kept.values()].reduce((a, b) => a + b, 0);
+  if (compact) {
+    // A phone has room for a few bands: accounts that get under 15 % of the savings join "other".
+    for (const [kind, value] of [...kept]) {
+      if (kind === "other" || value >= savings * 0.15) continue;
+      kept.delete(kind);
+      kept.set("other", (kept.get("other") ?? 0) + value);
+    }
+  }
   out("savings", c.savings, p.positive, savings);
   for (const [kind, value] of kept) {
     const key = `kind:${kind}`;
@@ -123,4 +134,11 @@ export function yearSankey(
     links,
     rows: links.map((l) => ({ from: label(l.source), to: label(l.target), value: l.value })),
   };
+}
+
+/** The positive one-off events of a year (money coming in). */
+function eventsInOf(h: Household, year: number): number {
+  return h.events
+    .filter((e) => Number(e.date.slice(0, 4)) === year && Number(e.amount) > 0)
+    .reduce((s, e) => s + Number(e.amount), 0);
 }

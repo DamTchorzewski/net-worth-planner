@@ -58,8 +58,9 @@ describe("yearSankey", () => {
       0.05,
       true,
     );
-    const sources = phone.links.filter((l) => l.target === "budget").map((l) => l.source);
-    expect(sources).toEqual(["in:all"]);
+    // Nothing but incomes flows in: the budget is the income band itself.
+    expect(phone.links.filter((l) => l.target === "budget")).toEqual([]);
+    expect(phone.nodes[0]).toMatchObject({ key: "budget", label: en.cashflow.kpiIncome });
     expect(phone.nodes.filter((n) => n.key.startsWith("cat:")).map((n) => n.key)).toEqual([
       "cat:all",
     ]);
