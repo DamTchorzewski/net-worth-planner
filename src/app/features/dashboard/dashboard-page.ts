@@ -211,6 +211,7 @@ import { pathsCsv } from "./paths-csv";
               <ng-template #exportMenu>
                 <div cdkMenu class="wl-menu">
                   <button
+                    [cdkMenuItemDisabled]="!projection.ready()"
                     cdkMenuItem
                     class="wl-menu-item"
                     (cdkMenuItemTriggered)="exportSvg(projection.toSvg())"

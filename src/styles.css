@@ -383,7 +383,8 @@
       align-items: center;
     }
     .wl-switcher-scroll .wl-switcher-kicker {
-      color: var(--swatch, var(--wl-ink));
+      /* The path's colour pulled towards the text colour: 4.5:1 on the tinted chip in both themes. */
+      color: color-mix(in oklch, var(--swatch, var(--wl-ink)) 55%, var(--wl-ink));
     }
   }
   @media (width >= 40rem) {

@@ -19,7 +19,7 @@ const PAGES = [
   "simulation",
   "data",
 ];
-const MOBILE = ["overview", "simulation"];
+const MOBILE = ["overview", "simulation", "cashflow", "scenarios"];
 
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ channel: process.env["PW_CHANNEL"] ?? "chrome" });
@@ -37,7 +37,7 @@ async function shoot(theme, name, viewport, file) {
   await page.goto(`${BASE}/en${name === "overview" ? "" : `/${name}`}`);
   await page.locator("main h1").first().waitFor();
   if (name === "simulation") {
-    await page.getByRole("button", { name: /^Run [\d,]+ simulations$/ }).click();
+    await page.getByRole("button", { name: /^Run [\d,]+ Monte Carlo simulations$/ }).click();
     await page
       .getByTestId("sim-status")
       .filter({ hasText: "simulated" })

@@ -86,8 +86,11 @@ test("the chart's View menu switches to today's money and Export downloads every
   expect(lines).toHaveLength(41);
 
   await page.getByRole("button", { name: "Export" }).click();
+  // The item waits for the chart library, which loads when the browser is idle.
+  const svgItem = page.getByRole("menuitem", { name: "Chart as SVG image" });
+  await expect(svgItem).not.toHaveAttribute("aria-disabled", "true");
   const svgDownload = page.waitForEvent("download");
-  await page.getByRole("menuitem", { name: "Chart as SVG image" }).click();
+  await svgItem.click();
   const svg = await readFile((await (await svgDownload).path())!, "utf8");
   expect(svg).toMatch(/^<svg[\s\S]*<\/svg>$/);
   expect(errors).toEqual([]);

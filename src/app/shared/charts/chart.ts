@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from "@angular/core";
+import { ChangeDetectionStrategy, Component, input, signal } from "@angular/core";
 import type { EChartsCoreOption } from "echarts/core";
 import { NgxEchartsDirective } from "ngx-echarts";
 
@@ -20,7 +20,7 @@ import { NgxEchartsDirective } from "ngx-echarts";
         [attr.aria-label]="label()"
         [options]="options()"
         [initOpts]="{ renderer: 'svg' }"
-        (chartInit)="instance = $event"
+        (chartInit)="instance = $event; ready.set(true)"
         [style.height]="height()"
         class="w-full"
       ></div>
@@ -36,6 +36,8 @@ export class Chart {
   readonly height = input("320px");
 
   protected instance: { renderToSVGString(): string } | null = null;
+  /** True once the library has drawn the chart (it loads when the browser is idle). */
+  readonly ready = signal(false);
 
   /** The chart as drawn, as a standalone SVG document; null before the library has drawn it. */
   toSvg(): string | null {
