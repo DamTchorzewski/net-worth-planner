@@ -20,6 +20,7 @@ export * from "./montecarlo/random";
 export * from "./montecarlo/simulate";
 export * from "./montecarlo/stress";
 export * from "./montecarlo/stress-run";
+export * from "./montecarlo/withdrawal";
 export * from "./projection/with-taxes";
 export * from "./io/anonymise";
 export * from "./io/plan-file";

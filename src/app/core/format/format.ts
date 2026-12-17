@@ -47,8 +47,10 @@ export class Format {
   }
 
   /** A percentage given as people write it: 7.5 → 7,5 %. */
-  percent(value: Amount, maximumFractionDigits = 1): string {
-    return this.number({ style: "percent", maximumFractionDigits }).format(toNumber(value) / 100);
+  percent(value: Amount, maximumFractionDigits = 1, minimumFractionDigits = 0): string {
+    return this.number({ style: "percent", maximumFractionDigits, minimumFractionDigits }).format(
+      toNumber(value) / 100,
+    );
   }
 
   /** 14 grudnia 2026 / 14 December 2026 from YYYY-MM-DD. */

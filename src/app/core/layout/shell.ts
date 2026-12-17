@@ -17,9 +17,12 @@ import { PlanSummary } from "./plan-summary";
 import { Logo } from "../../shared/ui/logo";
 import { I18n, urlInLocale } from "../i18n/i18n";
 import { Theme, type ThemeChoice } from "../theme/theme";
-import { NAV_ITEMS } from "./nav-items";
+import { NAV_ITEMS, TAB_ITEMS } from "./nav-items";
 
-/** The frame of every page: skip link, sidebar (a dialog on small screens), main, footer. */
+/**
+ * The frame of every page: skip link, sidebar on wide screens; on phones and tablets a top bar with the
+ * menu (every page) and a bottom tab bar with the four sections; main, footer.
+ */
 @Component({
   selector: "wl-shell",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,6 +44,7 @@ export class Shell {
   protected readonly theme = inject(Theme);
   protected readonly t = this.i18n.t;
   protected readonly nav = NAV_ITEMS;
+  protected readonly tabs = TAB_ITEMS;
   protected readonly themes: { value: ThemeChoice; icon: IconNode }[] = [
     { value: "system", icon: Monitor },
     { value: "light", icon: Sun },

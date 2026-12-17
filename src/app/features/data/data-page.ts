@@ -42,6 +42,7 @@ import { PlanStore } from "../../core/state/plan.store";
 import { Confirm } from "../../shared/ui/confirm";
 import { SelectField, TextField } from "../../shared/ui/fields";
 import { PageHeader } from "../../shared/ui/page-header";
+import { saveFile } from "../../shared/files/save-file";
 
 interface Preview {
   household: Household;
@@ -516,12 +517,7 @@ export class DataPage {
   }
 
   private save(name: string, text: string, type: string): void {
-    const url = URL.createObjectURL(new Blob([text], { type }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saveFile(name, text, type);
     this.announce.set(this.d().downloaded(name));
   }
 

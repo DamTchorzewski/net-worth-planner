@@ -20,6 +20,7 @@ import { NgxEchartsDirective } from "ngx-echarts";
         [attr.aria-label]="label()"
         [options]="options()"
         [initOpts]="{ renderer: 'svg' }"
+        (chartInit)="instance = $event"
         [style.height]="height()"
         class="w-full"
       ></div>
@@ -33,4 +34,11 @@ export class Chart {
   readonly options = input.required<EChartsCoreOption>();
   readonly label = input.required<string>();
   readonly height = input("320px");
+
+  protected instance: { renderToSVGString(): string } | null = null;
+
+  /** The chart as drawn, as a standalone SVG document; null before the library has drawn it. */
+  toSvg(): string | null {
+    return this.instance?.renderToSVGString() ?? null;
+  }
 }
