@@ -1,4 +1,4 @@
-import type { Flow, Household, ProjectionYear } from "@engine/index";
+import type { AssetKind, Flow, Household, ProjectionYear } from "@engine/index";
 import type { ChartPalette } from "../../shared/charts/chart-theme";
 import type { SankeyLink, SankeyNode } from "../../shared/charts/options";
 import type { Messages } from "../../core/i18n/messages.en";
@@ -12,8 +12,10 @@ export interface YearSankey {
 
 /**
  * Where one projected year's money comes from and goes: incomes, incoming events and money taken from
- * savings flow into the budget; taxes, expense categories, loans, outgoing events, own savings and the
- * surplus flow out. Colours carry meaning (income, tax, cost, saving), never a scenario's colour.
+ * savings flow into the budget; taxes, expense categories, loans and outgoing events flow out, and what is
+ * kept flows into one savings band that splits by the kind of account it lands in (own savings flows by
+ * their account, PPK withheld from pay into the PPK account, the surplus into the main account). Colours
+ * carry meaning (income, tax, cost, saving), never a scenario's colour.
  */
 export function yearSankey(
   y: ProjectionYear,
@@ -21,8 +23,12 @@ export function yearSankey(
   p: ChartPalette,
   c: Messages["cashflow"],
   categoryName: (kind: Flow["kind"], category: string) => string,
+  /** Names an account kind; `mainAccountId` is where the projection puts the surplus. */
+  place: { kindName: (kind: AssetKind) => string; mainAccountId?: string | undefined },
   /** Expense categories smaller than this share of all outflows are merged into one "other" band. */
   mergeBelow = 0,
+  /** A phone's diagram: all incomes as one band and all expense categories as one. */
+  compact = false,
 ): YearSankey {
   const nodes: SankeyNode[] = [];
   const links: SankeyLink[] = [];
@@ -31,10 +37,19 @@ export function yearSankey(
   };
   const amount = (id: string) => Number(y.flows[id] ?? 0);
   add("budget", c.budget, p.accent);
+  let incomes = 0;
   for (const f of h.flows) {
     if (f.kind !== "income" || amount(f.id) <= 0) continue;
+    if (compact) {
+      incomes += amount(f.id);
+      continue;
+    }
     add(`in:${f.id}`, f.name, p.accent);
     links.push({ source: `in:${f.id}`, target: "budget", value: amount(f.id) });
+  }
+  if (incomes > 0) {
+    add("in:all", c.kpiIncome, p.accent);
+    links.push({ source: "in:all", target: "budget", value: incomes });
   }
   let eventsIn = 0;
   let eventsOut = 0;
@@ -62,10 +77,15 @@ export function yearSankey(
   };
   out("taxes", c.kpiTaxes, p.negative, y.taxes.toNumber());
   const byCategory = new Map<string, number>();
-  let ownSavings = 0;
+  // What is kept, by the kind of account it lands in (insertion order = drawing order).
+  const kept = new Map<AssetKind | "surplus", number>();
+  const keep = (kind: AssetKind | "surplus", value: number) => {
+    if (value > 0) kept.set(kind, (kept.get(kind) ?? 0) + value);
+  };
+  const kindOf = (id: string | undefined) => h.accounts.find((a) => a.id === id)?.kind;
   for (const f of h.flows) {
     if (f.kind !== "expense") continue;
-    if (f.toAccountId) ownSavings += amount(f.id);
+    if (f.toAccountId) keep(kindOf(f.toAccountId) ?? "other", amount(f.id));
     else byCategory.set(f.category, (byCategory.get(f.category) ?? 0) + amount(f.id));
   }
   const outflows =
@@ -73,7 +93,14 @@ export function yearSankey(
     y.debtService.toNumber() +
     [...byCategory.values()].reduce((a, b) => a + b, 0);
   let merged = 0;
-  for (const [category, value] of [...byCategory].sort((a, b) => b[1] - a[1])) {
+  if (compact)
+    out(
+      "cat:all",
+      c.kpiExpenses,
+      p.ink2,
+      [...byCategory.values()].reduce((a, b) => a + b, 0),
+    );
+  for (const [category, value] of compact ? [] : [...byCategory].sort((a, b) => b[1] - a[1])) {
     if (category !== "other" && value < outflows * mergeBelow) merged += value;
     else if (category === "other") merged += value;
     else out(`cat:${category}`, categoryName("expense", category), p.ink2, value);
@@ -81,9 +108,15 @@ export function yearSankey(
   out("cat:other", categoryName("expense", "other"), p.ink2, merged);
   out("loans", c.kpiLoans, p.warning, y.debtService.toNumber());
   out("events-out", c.eventsOut, p.warning, eventsOut * scale);
-  // Own savings flows and the PPK contribution withheld from pay.
-  out("saved", c.kpiSaved, p.positive, ownSavings + y.withheld.toNumber());
-  out("surplus", c.surplus, p.positive, net);
+  keep(h.accounts.find((a) => a.wrapper === "ppk")?.kind ?? "pension", y.withheld.toNumber());
+  keep(kindOf(place.mainAccountId) ?? "surplus", net);
+  const savings = [...kept.values()].reduce((a, b) => a + b, 0);
+  out("savings", c.savings, p.positive, savings);
+  for (const [kind, value] of kept) {
+    const key = `kind:${kind}`;
+    add(key, kind === "surplus" ? c.surplus : place.kindName(kind), p.positive);
+    links.push({ source: "savings", target: key, value });
+  }
   const label = (key: string) => nodes.find((n) => n.key === key)?.label ?? key;
   return {
     nodes,

@@ -81,16 +81,15 @@
     </div>
   </aside>
 
-  <!-- Small screens: a top bar and the same navigation in a modal dialog. -->
-  <header
-    class="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface/95 px-4 py-2 backdrop-blur lg:hidden"
-  >
-    <a
-      [routerLink]="i18n.link('/')"
-      class="flex min-h-11 items-center gap-2 font-display text-lg font-semibold"
-    >
+  <!-- Small screens: the brand with its subtitle, the menu with every page (a modal dialog); the four
+       sections are in the tab bar at the bottom. -->
+  <header class="flex items-center justify-between px-4 pt-3 pb-1 lg:hidden">
+    <a [routerLink]="i18n.link('/')" class="flex min-h-11 items-center gap-2.5">
       <wl-logo />
-      {{ t().meta.appName }}
+      <span class="flex flex-col">
+        <span class="font-display text-lg leading-tight font-semibold">{{ t().meta.appName }}</span>
+        <span class="text-xs text-ink-2">{{ t().shell.subtitle }}</span>
+      </span>
     </a>
     <button
       type="button"
@@ -130,20 +129,23 @@
 
   <div class="flex min-w-0 flex-col">
     <!-- The plan (engine, schema, storage) loads after the first paint, outside the first bundle. -->
+    <!-- Wide screens only: on a phone the overview shows the same figures as tiles. -->
     @defer (on idle) {
-      <wl-plan-summary />
+      <wl-plan-summary class="hidden lg:block" />
     } @placeholder {
-      <div class="min-h-[2.8125rem] border-b border-line"></div>
+      <div class="hidden min-h-[4.25rem] border-b border-line lg:block"></div>
     }
     <!-- At least a screen tall: the footer starts below the fold, so it never jumps as a page loads. -->
     <main
       id="main"
       tabindex="-1"
-      class="mx-auto min-h-dvh w-full max-w-7xl flex-1 px-4 py-8 md:px-8 md:py-10"
+      class="mx-auto min-h-dvh w-full max-w-7xl flex-1 px-4 pt-4 pb-8 md:px-8 lg:py-10"
     >
       <router-outlet />
     </main>
-    <footer class="border-t border-line px-4 py-5 text-sm text-ink-2 md:px-8">
+    <footer
+      class="border-t border-line px-4 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-sm text-ink-2 md:px-8 lg:pb-5"
+    >
       <div
         class="mx-auto flex max-w-7xl flex-col gap-2 md:flex-row md:items-center md:justify-between"
       >
@@ -156,5 +158,23 @@
     </footer>
   </div>
 </div>
+
+<!-- Phones and tablets: the four sections of the app as a bottom tab bar. -->
+<nav [attr.aria-label]="t().shell.tabs" class="wl-tabbar lg:hidden">
+  @for (tab of tabs; track tab.path) {
+    <a
+      [routerLink]="i18n.link(tab.path)"
+      routerLinkActive="is-active"
+      #tla="routerLinkActive"
+      [routerLinkActiveOptions]="{ exact: tab.path === '/' }"
+      [attr.aria-current]="tla.isActive ? 'page' : null"
+      [style.--tab]="tab.color"
+      class="wl-tab"
+    >
+      <svg [wlIcon]="tab.icon" [size]="22" [strokeWidth]="1.75"></svg>
+      <span>{{ t().shell[tab.label] }}</span>
+    </a>
+  }
+</nav>
 
 <wl-confirm-host />

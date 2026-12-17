@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { type AssetKind, DEFAULT_VOLATILITY, type ReturnModel } from "@engine/index";
-import { Dices, OctagonAlert, ShieldCheck, TriangleAlert } from "lucide";
+import { Cpu, OctagonAlert, ShieldCheck, TriangleAlert } from "lucide";
 import { Icon } from "../../shared/ui/icon";
 import { Format } from "../../core/format/format";
 import { I18n } from "../../core/i18n/i18n";
-import { type SimulationResult, Simulation } from "../../core/simulation/simulation";
+import { PATH_COUNTS, type SimulationResult, Simulation } from "../../core/simulation/simulation";
 import { type PlanPath, PlanStore } from "../../core/state/plan.store";
 import { Chart } from "../../shared/charts/chart";
 import { ChartTheme } from "../../shared/charts/chart-theme";
@@ -12,14 +12,16 @@ import { fanChart } from "../../shared/charts/options";
 import { SelectField, TextField } from "../../shared/ui/fields";
 import { PageHeader } from "../../shared/ui/page-header";
 import { Ring } from "../../shared/ui/ring";
+import { McSummary } from "./mc-summary";
 
-const PATH_COUNTS = ["1000", "5000", "10000"];
-
-/** Monte Carlo of one path: how often the money lasts, the range of outcomes, the stress tests. */
+/**
+ * Monte Carlo of one path: how often the money lasts, the range of outcomes, the stress tests. A phone
+ * opens on the result (ring, three figures, the stress verdicts and the run button), the settings follow.
+ */
 @Component({
   selector: "wl-simulation-page",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, PageHeader, Chart, Ring, SelectField, TextField],
+  imports: [Icon, PageHeader, Chart, Ring, SelectField, TextField, McSummary],
   template: `
     <wl-page-header [title]="t().pages.simulation.title" [lead]="t().pages.simulation.lead" />
 
@@ -27,6 +29,7 @@ const PATH_COUNTS = ["1000", "5000", "10000"];
       <p role="status" class="text-ink-2">{{ t().plan.loading }}</p>
     } @else {
       <div class="grid grid-cols-1 gap-6 xl:grid-cols-[21rem_minmax(0,1fr)]">
+        <wl-mc-summary layout="strip" class="lg:hidden" />
         <form
           class="wl-panel flex flex-col gap-4 self-start p-5 xl:col-start-1 xl:row-start-1"
           aria-labelledby="sim-settings"
@@ -44,8 +47,8 @@ const PATH_COUNTS = ["1000", "5000", "10000"];
             name="paths"
             [label]="s().paths"
             [options]="countOptions()"
-            [value]="count()"
-            (valueChange)="count.set($event)"
+            [value]="String(sim.paths())"
+            (valueChange)="sim.paths.set(+$event)"
           />
           <fieldset class="flex flex-col gap-2">
             <legend class="wl-label mb-1">{{ s().model }}</legend>
@@ -55,8 +58,8 @@ const PATH_COUNTS = ["1000", "5000", "10000"];
                   type="radio"
                   name="model"
                   [value]="m"
-                  [checked]="model() === m"
-                  (change)="model.set(m)"
+                  [checked]="sim.model() === m"
+                  (change)="sim.model.set(m)"
                 />
                 {{ m === "normal" ? s().modelNormal : s().modelFat }}
               </label>
@@ -68,16 +71,22 @@ const PATH_COUNTS = ["1000", "5000", "10000"];
             inputmode="numeric"
             [label]="s().seed"
             [hint]="s().seedHint"
-            [value]="seed()"
-            (valueChange)="seed.set($event)"
+            [value]="seedText()"
+            (valueChange)="setSeed($event)"
           />
+          <!-- On a phone the run button is the large one above the settings. -->
           <button
             type="submit"
-            class="wl-button wl-button-hero justify-center"
+            class="wl-button wl-button-hero hidden min-h-14 flex-col justify-center gap-0 py-2 lg:inline-flex"
             [disabled]="sim.running()"
           >
-            <svg [wlIcon]="icons.Dices" [size]="18"></svg>
-            {{ sim.running() ? s().running : s().run(fmt.decimal(+count(), 0)) }}
+            <span class="flex items-center gap-2">
+              <svg [wlIcon]="icons.Cpu" [size]="18"></svg>
+              {{ sim.running() ? s().running : s().run(fmt.decimal(sim.paths(), 0)) }}
+            </span>
+            <span class="text-xs font-medium opacity-85" aria-hidden="true">{{
+              t().dashboard.runMcSub
+            }}</span>
           </button>
           <p role="status" class="min-h-5 text-sm text-ink-2" data-testid="sim-status">
             @if (sim.error(); as e) {
@@ -96,7 +105,7 @@ const PATH_COUNTS = ["1000", "5000", "10000"];
           @if (result(); as r) {
             <section
               aria-labelledby="sim-result"
-              class="wl-panel grid gap-6 p-5 md:grid-cols-[auto_1fr]"
+              class="wl-panel hidden gap-6 p-5 md:grid-cols-[auto_1fr] lg:grid"
             >
               <h2 id="sim-result" class="text-lg font-semibold md:col-span-2">
                 {{ s().resultTitle }}
@@ -128,6 +137,22 @@ const PATH_COUNTS = ["1000", "5000", "10000"];
                     <dt class="text-ink-2">{{ s().endP10(endYear(r)) }}</dt>
                     <dd class="num font-semibold" [class.text-negative]="r.summary.endP10 < 0">
                       {{ money(r.summary.endP10) }}
+                    </dd>
+                  </div>
+                  <div
+                    class="flex items-baseline justify-between gap-3 py-2"
+                    [title]="
+                      r.withdrawal
+                        ? s().swrNote(
+                            r.withdrawal.years,
+                            fmt.percent(r.withdrawal.confidence * 100, 0)
+                          )
+                        : ''
+                    "
+                  >
+                    <dt class="text-ink-2">{{ s().swr }}</dt>
+                    <dd class="num font-semibold" data-testid="swr">
+                      {{ r.withdrawal ? fmt.percent(r.withdrawal.rate * 100, 2, 2) : s().swrNone }}
                     </dd>
                   </div>
                 </dl>
@@ -188,7 +213,7 @@ const PATH_COUNTS = ["1000", "5000", "10000"];
               </details>
             </section>
 
-            <section aria-labelledby="stress-title">
+            <section aria-labelledby="stress-title" class="hidden lg:block">
               <h2 id="stress-title" class="mb-3 text-lg font-semibold">{{ s().stressTitle }}</h2>
               <ul class="grid gap-4 md:grid-cols-2" data-testid="stress-cards">
                 @for (c of r.stress; track c.id) {
@@ -196,7 +221,7 @@ const PATH_COUNTS = ["1000", "5000", "10000"];
                     <div class="flex items-start justify-between gap-3">
                       <h3 class="font-semibold">{{ s().stress[c.id].name }}</h3>
                       <span
-                        class="flex shrink-0 items-center gap-1.5 text-sm font-semibold"
+                        class="wl-pill shrink-0"
                         [class.text-positive]="c.verdict === 'safe'"
                         [class.text-warning]="c.verdict === 'caution'"
                         [class.text-negative]="c.verdict === 'at-risk'"
@@ -212,12 +237,13 @@ const PATH_COUNTS = ["1000", "5000", "10000"];
                             <svg [wlIcon]="icons.OctagonAlert" [size]="16"></svg>
                           }
                         }
-                        {{ s().verdicts[c.verdict] }}
+                        {{
+                          s().verdictOdds(s().verdicts[c.verdict], fmt.percent(c.success * 100, 0))
+                        }}
                       </span>
                     </div>
                     <p class="text-sm text-ink-2">{{ s().stress[c.id].body }}</p>
                     <p class="num text-sm">
-                      {{ s().stressHolds(fmt.percent(c.success * 100, 0)) }} ·
                       {{ s().endMedian(endYear(r)) }}: {{ money(c.endMedian) }}
                     </p>
                   </li>
@@ -270,7 +296,8 @@ const PATH_COUNTS = ["1000", "5000", "10000"];
   `,
 })
 export class SimulationPage {
-  protected readonly icons = { Dices, OctagonAlert, ShieldCheck, TriangleAlert };
+  protected readonly icons = { Cpu, OctagonAlert, ShieldCheck, TriangleAlert };
+  protected readonly String = String;
   protected readonly store = inject(PlanStore);
   protected readonly sim = inject(Simulation);
   protected readonly i18n = inject(I18n);
@@ -280,26 +307,21 @@ export class SimulationPage {
   protected readonly s = computed(() => this.t().simulation);
 
   protected readonly models: ReturnModel[] = ["normal", "fat-tailed"];
-  protected readonly count = signal("10000");
-  protected readonly model = signal<ReturnModel>("normal");
-  protected readonly seed = signal("2026");
 
   protected readonly pathId = computed(() => this.store.selected()?.id ?? "");
   protected readonly pathOptions = computed(() =>
     this.store.paths().map((p) => ({ value: p.id, label: this.pathName(p) })),
   );
   protected readonly countOptions = computed(() =>
-    PATH_COUNTS.map((n) => ({ value: n, label: this.s().pathsOption(this.fmt.decimal(+n, 0)) })),
+    PATH_COUNTS.map((n) => ({
+      value: String(n),
+      label: this.s().pathsOption(this.fmt.decimal(n, 0)),
+    })),
   );
 
-  /** The full run, while it still describes the chosen path as it is now. */
-  protected readonly finished = computed(() => {
-    const f = this.sim.full();
-    const sel = this.store.selected();
-    return f && sel && f.pathId === sel.id && f.projection === sel.projection ? f : null;
-  });
-  /** The full run when there is one, otherwise the overview's quick run. */
-  protected readonly result = computed(() => this.finished() ?? this.sim.current());
+  /** The full run while it still describes the chosen path, otherwise the overview's quick run. */
+  protected readonly finished = this.sim.finished;
+  protected readonly result = this.sim.latest;
 
   protected readonly accounts = computed(() => {
     const h = this.store.selected()?.household;
@@ -333,17 +355,17 @@ export class SimulationPage {
     return { name: g.name, year: Number(g.date.slice(0, 4)), chance: r.summary.goal };
   }
 
+  /** The seed as typed (an empty field is allowed while typing); the run uses the number. */
+  protected readonly seedText = signal(String(this.sim.seed()));
+
+  protected setSeed(value: string): void {
+    this.seedText.set(value);
+    const seed = Math.trunc(Number(value));
+    this.sim.seed.set(Number.isFinite(seed) ? seed : 0);
+  }
+
   protected run(): void {
-    const path = this.store.selected();
-    if (!path) return;
-    const seed = Math.trunc(Number(this.seed()));
-    void this.sim
-      .run(path, {
-        paths: Number(this.count()),
-        model: this.model(),
-        seed: Number.isFinite(seed) ? seed : 0,
-      })
-      .catch(() => undefined);
+    void this.sim.runSelected().catch(() => undefined);
   }
 
   protected readonly fan = computed(() => {

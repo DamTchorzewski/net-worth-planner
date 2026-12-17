@@ -3,7 +3,7 @@ import { Format } from "../format/format";
 import { I18n } from "../i18n/i18n";
 import { PlanStore } from "../state/plan.store";
 
-/** The quiet KPI row above every page: net worth today, the first goal, the plan's name. */
+/** The quiet KPI row above every page: net worth today, the first goal, the plan and its paths. */
 @Component({
   selector: "wl-plan-summary",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,6 +39,11 @@ import { PlanStore } from "../state/plan.store";
             <dt class="sr-only text-ink-2 sm:not-sr-only">{{ t().shell.kpiPlan }}</dt>
             <dd class="flex min-w-0 items-center gap-2 font-semibold lg:text-xl">
               <span class="truncate">{{ k.plan }}</span>
+              @if (k.paths) {
+                <span class="hidden shrink-0 font-normal text-ink-2 xl:inline"
+                  >· {{ k.paths }}</span
+                >
+              }
               @if (store.sample()) {
                 <span class="wl-chip">{{ t().shell.sampleTag }}</span>
               }
@@ -64,6 +69,8 @@ export class PlanSummary {
       goal: goal ? this.fmt.money(goal.target, goal.currency, { whole: true }) : null,
       goalName: goal?.name ?? null,
       plan: h.name,
+      paths:
+        this.store.paths().length > 1 ? this.t().shell.kpiPaths(this.store.paths().length) : null,
     };
   });
 }

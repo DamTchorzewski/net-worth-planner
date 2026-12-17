@@ -39,9 +39,12 @@ export function lineChart(
     pins?: readonly ChartPin[];
     /** A shaded range behind the first series (the Monte Carlo P10–P90 band). */
     band?: { name: string; low: readonly number[]; high: readonly number[]; color: string };
+    /** False hides the legend (the phone's overview names the paths in its chips). */
+    legend?: boolean;
   } = {},
 ): EChartsCoreOption {
   const band = extra.band;
+  const legend = extra.legend !== false && (series.length > 1 || !!band);
   const bandSeries = band
     ? [
         {
@@ -76,7 +79,7 @@ export function lineChart(
     animation: false,
     aria: { enabled: false },
     textStyle: { fontFamily: palette.font, color: palette.ink2 },
-    grid: { left: 8, right: 16, top: 36, bottom: 8, containLabel: true },
+    grid: { left: 8, right: 16, top: legend ? 36 : 12, bottom: 8, containLabel: true },
     legend: {
       // One row that pages on a narrow chart, so it never runs into the plot below.
       type: "scroll",
@@ -90,7 +93,7 @@ export function lineChart(
       pageIconColor: palette.ink2,
       pageIconInactiveColor: palette.line,
       pageTextStyle: { color: palette.ink2 },
-      show: series.length > 1 || !!band,
+      show: legend,
       data: [...series.map((x) => x.name), ...(band ? [band.name] : [])],
     },
     tooltip: {
@@ -245,6 +248,8 @@ export function sankeyChart(
   nodes: readonly SankeyNode[],
   links: readonly SankeyLink[],
   value: (v: number) => string,
+  /** A phone: room for shorter labels on the right, a smaller type. */
+  compact = false,
 ): EChartsCoreOption {
   const labels = new Map(nodes.map((n) => [n.key, n.label]));
   const name = (key: string) => labels.get(key) ?? key;
@@ -272,10 +277,10 @@ export function sankeyChart(
       {
         type: "sankey",
         left: 8,
-        right: 160,
+        right: compact ? 112 : 160,
         top: 8,
         bottom: 8,
-        nodeGap: 12,
+        nodeGap: compact ? 14 : 12,
         nodeWidth: 12,
         itemStyle: { borderRadius: 3 },
         draggable: false,
@@ -287,6 +292,7 @@ export function sankeyChart(
         label: {
           color: palette.ink,
           fontFamily: palette.font,
+          ...(compact ? { fontSize: 11, lineHeight: 14 } : {}),
           formatter: (p: { name: string; value: number }) => `${name(p.name)}\n${value(p.value)}`,
         },
       },

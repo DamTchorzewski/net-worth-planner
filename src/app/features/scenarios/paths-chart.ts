@@ -17,6 +17,9 @@ export function pathsChart(
     pins?: readonly ChartPin[];
     markLine?: { value: number; label: string };
     band?: { name: string; low: readonly number[]; high: readonly number[] };
+    /** Net worth in today's money instead of nominal. */
+    real?: boolean;
+    legend?: boolean;
   } = {},
 ): EChartsCoreOption {
   const base = paths[0];
@@ -26,7 +29,10 @@ export function pathsChart(
   );
   const series: LineSeries[] = ordered.map((p) => ({
     name: label(p),
-    data: base.projection.years.map((_, i) => p.projection.years[i]?.netWorth.toNumber() ?? null),
+    data: base.projection.years.map((_, i) => {
+      const y = p.projection.years[i];
+      return y ? (extra.real ? y.netWorthReal : y.netWorth).toNumber() : null;
+    }),
     color: palette.scenarios[p.slot] ?? palette.accent,
     slot: p.slot,
     strong: p.id === selectedId,
@@ -40,6 +46,7 @@ export function pathsChart(
     format,
     {
       pins: extra.pins,
+      ...(extra.legend === false ? { legend: false } : {}),
       ...(extra.markLine ? { markLine: { ...extra.markLine, color: palette.ink2 } } : {}),
       ...(extra.band ? { band: { ...extra.band, color: series[0]?.color ?? palette.accent } } : {}),
     },

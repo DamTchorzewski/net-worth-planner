@@ -23,33 +23,59 @@ import { PageHeader } from "../../shared/ui/page-header";
 import { EventForm } from "./event-form";
 import { FlowForm } from "./flow-form";
 import { yearSankey } from "./year-sankey";
+import { PathDeck } from "../scenarios/path-card";
+import { Viewport } from "../../core/layout/viewport";
 
 /** Incomes, expenses and one-off events, and where a year's money goes (a Sankey diagram). */
 @Component({
   selector: "wl-cashflow-page",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, PageHeader, Dialog, FlowForm, EventForm, Chart, SelectField, RouterLink],
+  imports: [
+    Icon,
+    PageHeader,
+    Dialog,
+    FlowForm,
+    EventForm,
+    Chart,
+    SelectField,
+    RouterLink,
+    PathDeck,
+  ],
   template: `
     <wl-page-header [title]="t().pages.cashflow.title" [lead]="t().pages.cashflow.lead">
-      <button type="button" class="wl-button" (click)="editFlow(null, 'income')">
+      <button
+        type="button"
+        class="wl-button max-lg:min-h-9 max-lg:text-sm"
+        (click)="editFlow(null, 'income')"
+      >
         <svg [wlIcon]="icons.Plus" [size]="18"></svg>{{ t().cashflow.addIncome }}
       </button>
-      <button type="button" class="wl-button-quiet" (click)="editFlow(null, 'expense')">
+      <button
+        type="button"
+        class="wl-button-quiet max-lg:min-h-9 max-lg:text-sm"
+        (click)="editFlow(null, 'expense')"
+      >
         <svg [wlIcon]="icons.Plus" [size]="18"></svg>{{ t().cashflow.addExpense }}
       </button>
-      <button type="button" class="wl-button-quiet" (click)="editEvent(null)">
+      <button
+        type="button"
+        class="wl-button-quiet max-lg:min-h-9 max-lg:text-sm"
+        (click)="editEvent(null)"
+      >
         <svg [wlIcon]="icons.Plus" [size]="18"></svg>{{ t().cashflow.addEvent }}
       </button>
     </wl-page-header>
 
     @if (store.household(); as h) {
       @if (year(); as y) {
-        <section aria-labelledby="year-title">
+        <!-- Wide screens: the year's figures, then the diagram. Phones (order classes): the diagram
+             first, the paths as swipeable cards, then the figures. -->
+        <section aria-labelledby="year-title" class="flex flex-col">
           <div class="mb-4 flex flex-wrap items-end justify-between gap-4">
             <h2 id="year-title" class="text-xl font-semibold">
               {{ t().cashflow.yearTitle(y.year) }}
             </h2>
-            <div class="w-40">
+            <div class="w-32 lg:w-40">
               <wl-select-field
                 name="year"
                 [label]="t().common.year"
@@ -59,10 +85,12 @@ import { yearSankey } from "./year-sankey";
               />
             </div>
           </div>
-          <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
+          <dl
+            class="grid grid-cols-2 gap-2 max-lg:order-4 max-lg:mt-8 sm:grid-cols-3 lg:gap-4 xl:grid-cols-6"
+          >
             @for (k of kpis(); track k.label) {
-              <div class="wl-panel p-4">
-                <dt class="wl-kpi-label">{{ k.label }}</dt>
+              <div class="wl-panel p-3 lg:p-4">
+                <dt class="wl-kpi-label max-lg:text-xs">{{ k.label }}</dt>
                 <dd
                   class="num mt-1 text-base font-semibold sm:text-xl"
                   [class.text-negative]="k.negative"
@@ -70,45 +98,62 @@ import { yearSankey } from "./year-sankey";
                   {{ fmt.money(k.value, undefined, { whole: true }) }}
                 </dd>
                 @if (k.note) {
-                  <dd class="wl-hint mt-1">{{ k.note }}</dd>
+                  <dd class="wl-hint mt-1 max-lg:text-xs">{{ k.note }}</dd>
                 }
               </div>
             }
           </dl>
           @if (!h.taxProfile || h.taxProfile === "none") {
-            <p class="wl-hint mt-3">
+            <p class="wl-hint mt-3 max-lg:order-5">
               {{ t().cashflow.netNote }}
               <a class="underline underline-offset-4" [routerLink]="i18n.link('/taxes')">{{
                 t().nav.taxes
               }}</a>
             </p>
           }
-          <div class="wl-panel mt-4 p-4">
+          <div
+            class="max-lg:order-2 lg:mt-4 lg:rounded-panel lg:border lg:border-line lg:bg-surface lg:p-4"
+          >
             @if (sankey().links.length > 0) {
-              <wl-chart [options]="sankeyOptions()" [label]="sankeyLabel()" height="440px" />
+              <wl-chart
+                [options]="sankeyOptions()"
+                [label]="sankeyLabel()"
+                [height]="viewport.phone() ? '360px' : '440px'"
+              />
             }
             <details class="mt-2">
               <summary class="cursor-pointer py-2 font-semibold">{{ t().common.showData }}</summary>
-              <table class="wl-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{{ t().cashflow.from_ }}</th>
-                    <th scope="col">{{ t().cashflow.to_ }}</th>
-                    <th scope="col" class="num">{{ t().cashflow.amount }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (l of sankey().rows; track $index) {
+              <div class="overflow-x-auto">
+                <table class="wl-table">
+                  <thead>
                     <tr>
-                      <td>{{ l.from }}</td>
-                      <td>{{ l.to }}</td>
-                      <td class="num">{{ fmt.money(l.value, undefined, { whole: true }) }}</td>
+                      <th scope="col">{{ t().cashflow.from_ }}</th>
+                      <th scope="col">{{ t().cashflow.to_ }}</th>
+                      <th scope="col" class="num">{{ t().cashflow.amount }}</th>
                     </tr>
-                  }
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    @for (l of sankey().rows; track $index) {
+                      <tr>
+                        <td>{{ l.from }}</td>
+                        <td>{{ l.to }}</td>
+                        <td class="num">{{ fmt.money(l.value, undefined, { whole: true }) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
             </details>
           </div>
+
+          <!-- Phones: the paths as swipeable cards (on wide screens they are on the overview). -->
+          @if (store.paths().length > 0) {
+            <section aria-labelledby="cards-title" class="mt-6 max-lg:order-3 lg:hidden">
+              <h2 id="cards-title" class="text-xl font-semibold">{{ t().cashflow.cardsTitle }}</h2>
+              <p class="wl-hint mb-3">{{ t().cashflow.cardsHint }}</p>
+              <wl-path-deck [label]="t().cashflow.cardsTitle" />
+            </section>
+          }
         </section>
       }
 
@@ -279,6 +324,7 @@ export class CashflowPage {
   protected readonly fmt = inject(Format);
   private readonly confirm = inject(Confirm);
   private readonly chartTheme = inject(ChartTheme);
+  protected readonly viewport = inject(Viewport);
   protected readonly t = this.i18n.t;
   protected readonly String = String;
   protected readonly currency = this.store.currency;
@@ -350,15 +396,24 @@ export class CashflowPage {
       this.chartTheme.palette(),
       this.t().cashflow,
       (kind, category) => this.categoryName(kind, category),
+      {
+        kindName: (kind) => this.t().kinds.asset[kind],
+        mainAccountId: this.store.projection()?.mainAccountId,
+      },
       0.04,
+      this.viewport.phone(),
     );
   });
 
   protected readonly sankeyOptions = computed(() => {
     const cur = this.currency();
     const { nodes, links } = this.sankey();
-    return sankeyChart(this.chartTheme.palette(), nodes, links, (v) =>
-      this.fmt.money(v, cur, { whole: true }),
+    return sankeyChart(
+      this.chartTheme.palette(),
+      nodes,
+      links,
+      (v) => this.fmt.money(v, cur, { whole: true }),
+      this.viewport.phone(),
     );
   });
 
