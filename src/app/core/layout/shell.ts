@@ -20,8 +20,9 @@ import { Theme, type ThemeChoice } from "../theme/theme";
 import { NAV_ITEMS, TAB_ITEMS } from "./nav-items";
 
 /**
- * The frame of every page: skip link, sidebar on wide screens; on phones and tablets a top bar with the
- * menu (every page) and a bottom tab bar with the four sections; main, footer.
+ * The frame of every page: skip link; on wide screens one top bar (brand, the plan's figures, the menu
+ * with every page and the preferences); on phones and tablets the brand on the overview, the menu
+ * button, and a bottom tab bar with the four sections; main, footer.
  */
 @Component({
   selector: "wl-shell",
@@ -50,6 +51,19 @@ export class Shell {
     { value: "light", icon: Sun },
     { value: "dark", icon: Moon },
   ];
+  /** The route without the locale prefix. */
+  private readonly bare = computed(
+    () =>
+      urlInLocale(this.i18n.url(), "pl")
+        .replace(/[?#].*$/, "")
+        .replace(/(.)\/$/, "$1") || "/",
+  );
+  protected readonly home = computed(() => this.bare() === "/");
+  /** The page the person is on, named on the menu button of wide screens. */
+  protected readonly current = computed(() => {
+    const item = NAV_ITEMS.find((n) => n.path === this.bare());
+    return item ? this.t().nav[item.label] : this.t().shell.menu;
+  });
   protected readonly otherLocaleUrl = computed(() =>
     urlInLocale(this.i18n.url(), this.i18n.otherLocale()),
   );

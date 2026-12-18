@@ -14,8 +14,9 @@ export interface YearSankey {
  * Where one projected year's money comes from and goes: incomes, incoming events and money taken from
  * savings flow into the budget; taxes, expense categories, loans and outgoing events flow out, and what is
  * kept flows into one savings band that splits by the kind of account it lands in (own savings flows by
- * their account, PPK withheld from pay into the PPK account, the surplus into the main account). Colours
- * carry meaning (income, tax, cost, saving), never a scenario's colour.
+ * their account, PPK withheld from pay into the PPK account, the surplus into the main account). Each
+ * band has its own colour, as in the concept: income blue, taxes red, costs violet, loans amber, savings
+ * green, and each kind of account its own (`kindColor`); every node is named, so colour is never alone.
  */
 export function yearSankey(
   y: ProjectionYear,
@@ -36,6 +37,9 @@ export function yearSankey(
     if (!nodes.some((n) => n.key === key)) nodes.push({ key, label, color });
   };
   const amount = (id: string) => Number(y.flows[id] ?? 0);
+  const income = p.scenarios[0];
+  const costs = p.scenarios[1];
+  const saved = p.scenarios[2];
   add("budget", c.budget, p.accent);
   let incomes = 0;
   for (const f of h.flows) {
@@ -44,14 +48,14 @@ export function yearSankey(
       incomes += amount(f.id);
       continue;
     }
-    add(`in:${f.id}`, f.name, p.accent);
+    add(`in:${f.id}`, f.name, income);
     links.push({ source: `in:${f.id}`, target: "budget", value: amount(f.id) });
   }
   // On a phone the incomes are the budget itself when nothing else flows in (three columns, not four).
   const onlyIncome = compact && eventsInOf(h, y.year) === 0 && y.netCashFlow.toNumber() >= 0;
-  if (onlyIncome) nodes[0] = { key: "budget", label: c.kpiIncome, color: p.accent };
+  if (onlyIncome) nodes[0] = { key: "budget", label: c.kpiIncome, color: income };
   else if (incomes > 0) {
-    add("in:all", c.kpiIncome, p.accent);
+    add("in:all", c.kpiIncome, income);
     links.push({ source: "in:all", target: "budget", value: incomes });
   }
   let eventsIn = 0;
@@ -65,7 +69,7 @@ export function yearSankey(
   // One-off events were converted to the base currency by the projection; the split keeps the sum.
   const scale = eventsIn - eventsOut !== 0 ? y.events.toNumber() / (eventsIn - eventsOut) : 1;
   if (eventsIn > 0) {
-    add("events-in", c.eventsIn, p.accent);
+    add("events-in", c.eventsIn, income);
     links.push({ source: "events-in", target: "budget", value: eventsIn * scale });
   }
   const net = y.netCashFlow.toNumber();
@@ -100,15 +104,15 @@ export function yearSankey(
     out(
       "cat:all",
       c.kpiExpenses,
-      p.ink2,
+      costs,
       [...byCategory.values()].reduce((a, b) => a + b, 0),
     );
   for (const [category, value] of compact ? [] : [...byCategory].sort((a, b) => b[1] - a[1])) {
     if (category !== "other" && value < outflows * mergeBelow) merged += value;
     else if (category === "other") merged += value;
-    else out(`cat:${category}`, categoryName("expense", category), p.ink2, value);
+    else out(`cat:${category}`, categoryName("expense", category), costs, value);
   }
-  out("cat:other", categoryName("expense", "other"), p.ink2, merged);
+  out("cat:other", categoryName("expense", "other"), costs, merged);
   out("loans", c.kpiLoans, p.warning, y.debtService.toNumber());
   out("events-out", c.eventsOut, p.warning, eventsOut * scale);
   keep(h.accounts.find((a) => a.wrapper === "ppk")?.kind ?? "pension", y.withheld.toNumber());
@@ -122,10 +126,10 @@ export function yearSankey(
       kept.set("other", (kept.get("other") ?? 0) + value);
     }
   }
-  out("savings", c.savings, p.positive, savings);
+  out("savings", c.savings, saved, savings);
   for (const [kind, value] of kept) {
     const key = `kind:${kind}`;
-    add(key, kind === "surplus" ? c.surplus : place.kindName(kind), p.positive);
+    add(key, kind === "surplus" ? c.surplus : place.kindName(kind), kindColor(kind, p));
     links.push({ source: "savings", target: key, value });
   }
   const label = (key: string) => nodes.find((n) => n.key === key)?.label ?? key;
@@ -134,6 +138,32 @@ export function yearSankey(
     links,
     rows: links.map((l) => ({ from: label(l.source), to: label(l.target), value: l.value })),
   };
+}
+
+/**
+ * The colour of a kind of account, shared by the flow diagrams and the overview's allocation: market
+ * funds blue, property red, cash green, bonds violet, pension amber, the rest grey.
+ */
+export function kindColor(kind: AssetKind | "surplus", p: ChartPalette): string {
+  switch (kind) {
+    case "etf":
+    case "stock":
+    case "crypto":
+      return p.scenarios[0];
+    case "real-estate":
+      return p.scenarios[3];
+    case "cash":
+    case "savings":
+    case "surplus":
+      return p.positive;
+    case "bond":
+    case "treasury-bond":
+      return p.scenarios[1];
+    case "pension":
+      return p.warning;
+    default:
+      return p.ink2;
+  }
 }
 
 /** The positive one-off events of a year (money coming in). */

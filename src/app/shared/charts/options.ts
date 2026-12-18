@@ -250,9 +250,18 @@ export function sankeyChart(
   value: (v: number) => string,
   /** A phone: room for shorter labels on the right, a smaller type. */
   compact = false,
+  /** The overview's small diagrams: names only (values in the tooltip), the source named on its left. */
+  mini = false,
 ): EChartsCoreOption {
   const labels = new Map(nodes.map((n) => [n.key, n.label]));
   const name = (key: string) => labels.get(key) ?? key;
+  const sources = new Set(links.map((l) => l.source));
+  const targets = new Set(links.map((l) => l.target));
+  // The small diagrams leave just enough room for their longest label on each side.
+  const room = (keys: string[]) =>
+    Math.max(48, ...keys.map((k) => (labels.get(k) ?? k).length * 7 + 18));
+  const leftRoom = room([...sources].filter((k) => !targets.has(k)));
+  const rightRoom = room([...targets].filter((k) => !sources.has(k)));
   // The tooltip is HTML and labels are the person's own text (or an imported plan's): escape them.
   const html = (key: string) => escapeHtml(name(key));
   return {
@@ -276,24 +285,35 @@ export function sankeyChart(
     series: [
       {
         type: "sankey",
-        left: 8,
-        right: compact ? 128 : 160,
+        left: mini ? leftRoom : 8,
+        right: mini ? rightRoom : compact ? 128 : 160,
         top: 8,
         bottom: 8,
-        nodeGap: compact ? 18 : 12,
-        nodeWidth: 12,
+        nodeGap: compact ? 24 : mini ? 14 : 12,
+        nodeWidth: mini ? 10 : 12,
         itemStyle: { borderRadius: 3 },
         draggable: false,
         layoutIterations: 32,
         emphasis: { focus: "adjacency" },
-        data: nodes.map((n) => ({ name: n.key, itemStyle: { color: n.color, borderWidth: 0 } })),
+        data: nodes.map((n) => ({
+          name: n.key,
+          itemStyle: {
+            color: n.color,
+            borderWidth: 0,
+            ...(palette.dark ? { shadowBlur: 10, shadowColor: n.color } : {}),
+          },
+          ...(mini && sources.has(n.key) && !targets.has(n.key)
+            ? { label: { position: "left" } }
+            : {}),
+        })),
         links: links.filter((l) => l.value > 0),
         lineStyle: { color: "gradient", opacity: palette.dark ? 0.42 : 0.3, curveness: 0.5 },
         label: {
           color: palette.ink,
           fontFamily: palette.font,
-          ...(compact ? { fontSize: 11, lineHeight: 14 } : {}),
-          formatter: (p: { name: string; value: number }) => `${name(p.name)}\n${value(p.value)}`,
+          ...(compact ? { fontSize: 11, lineHeight: 14 } : mini ? { fontSize: 12 } : {}),
+          formatter: (p: { name: string; value: number }) =>
+            mini ? name(p.name) : `${name(p.name)}\n${value(p.value)}`,
         },
       },
     ],

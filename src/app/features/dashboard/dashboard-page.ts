@@ -8,6 +8,7 @@ import {
 } from "@angular/cdk/menu";
 import { RouterLink } from "@angular/router";
 import { Check, ChevronDown, Plus } from "lucide";
+import type { AssetKind } from "@engine/index";
 import { Format } from "../../core/format/format";
 import { I18n } from "../../core/i18n/i18n";
 import { BASELINE, type PlanPath, PlanStore } from "../../core/state/plan.store";
@@ -15,14 +16,15 @@ import { Viewport } from "../../core/layout/viewport";
 import { Simulation } from "../../core/simulation/simulation";
 import { Chart } from "../../shared/charts/chart";
 import { ChartTheme } from "../../shared/charts/chart-theme";
-import { type ChartPin, lineChart, sankeyChart } from "../../shared/charts/options";
+import { type ChartPin, type SankeyNode, sankeyChart } from "../../shared/charts/options";
 import { saveFile } from "../../shared/files/save-file";
 import { Icon } from "../../shared/ui/icon";
+import { InfoTip } from "../../shared/ui/info-tip";
 import { PageHeader } from "../../shared/ui/page-header";
-import { yearSankey } from "../cashflow/year-sankey";
+import { kindColor, yearSankey } from "../cashflow/year-sankey";
 import { PathCard, pathKicker, pathLabel } from "../scenarios/path-card";
-import { pathsChart } from "../scenarios/paths-chart";
 import { McSummary } from "../simulation/mc-summary";
+import { type MultiversePath, multiverseChart } from "./multiverse-chart";
 import { pathsCsv } from "./paths-csv";
 
 /**
@@ -40,6 +42,7 @@ import { pathsCsv } from "./paths-csv";
     RouterLink,
     McSummary,
     PathCard,
+    InfoTip,
     CdkMenuTrigger,
     CdkMenu,
     CdkMenuItem,
@@ -50,7 +53,7 @@ import { pathsCsv } from "./paths-csv";
     <wl-page-header
       [title]="t().pages.dashboard.title"
       [lead]="t().pages.dashboard.lead"
-      [hideOnPhone]="true"
+      [srOnly]="true"
     />
 
     <!-- Prerendered for a first visit (the sample plan); hidden before the first paint for people
@@ -58,21 +61,19 @@ import { pathsCsv } from "./paths-csv";
     @if (showBanner()) {
       <section
         aria-labelledby="sample-title"
-        class="wl-sample-banner mb-6 rounded-panel border border-accent bg-accent-soft p-4 lg:mb-8 lg:p-5"
+        class="wl-sample-banner mb-4 flex flex-col gap-3 rounded-panel border border-accent bg-accent-soft p-4 lg:mb-5 lg:flex-row lg:items-center lg:justify-between lg:px-5 lg:py-3"
       >
-        <h2 id="sample-title" class="font-semibold lg:text-lg">{{ t().plan.sampleTitle }}</h2>
-        <p class="mt-1 max-w-3xl text-sm lg:text-base">{{ t().plan.sampleBody }}</p>
-        <div class="mt-3 flex flex-wrap gap-2 lg:mt-4">
-          <button
-            type="button"
-            class="wl-button max-lg:min-h-9 max-lg:text-sm"
-            (click)="startEmpty()"
-          >
+        <div>
+          <h2 id="sample-title" class="font-semibold">{{ t().plan.sampleTitle }}</h2>
+          <p class="mt-0.5 max-w-3xl text-sm">{{ t().plan.sampleBody }}</p>
+        </div>
+        <div class="flex shrink-0 flex-wrap gap-2">
+          <button type="button" class="wl-button min-h-9 text-sm" (click)="startEmpty()">
             {{ t().plan.startEmpty }}
           </button>
           <button
             type="button"
-            class="wl-button-quiet max-lg:min-h-9 max-lg:text-sm"
+            class="wl-button-quiet min-h-9 text-sm"
             (click)="store.keepSample()"
           >
             {{ t().plan.keepSample }}
@@ -111,7 +112,7 @@ import { pathsCsv } from "./paths-csv";
                 <dt class="truncate text-xs text-ink-2">
                   {{ t().dashboard.tileGoal }}
                   @if (goal(); as g) {
-                    · {{ g.name }}
+                    <span class="sr-only">: {{ g.name }}</span>
                   }
                 </dt>
                 <dd class="num text-lg font-semibold">
@@ -126,7 +127,7 @@ import { pathsCsv } from "./paths-csv";
           }
 
           <!-- The paths as one centred switch on wide screens, as chips in a sideways row on phones. -->
-          <div class="mb-4 flex justify-center lg:mb-6">
+          <div class="mb-4 flex justify-center lg:mb-5">
             <div
               role="group"
               [attr.aria-label]="t().dashboard.scenarioSwitch"
@@ -141,10 +142,7 @@ import { pathsCsv } from "./paths-csv";
                   [style.--swatch]="'var(--wl-s' + (path.slot + 1) + ')'"
                   (click)="store.selectPath(path.id)"
                 >
-                  <span class="wl-switcher-kicker" aria-hidden="true">
-                    <span class="wl-swatch"></span>
-                    {{ kicker(path) }}
-                  </span>
+                  <span class="wl-switcher-kicker" aria-hidden="true">[{{ kicker(path) }}]</span>
                   <span>{{ pathName(path) }}</span>
                 </button>
               }
@@ -157,21 +155,25 @@ import { pathsCsv } from "./paths-csv";
             </div>
           </div>
 
-          <div
-            class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_21rem]"
-          >
+          <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_23rem]">
             <section
               aria-labelledby="chart-title"
-              class="min-w-0 lg:rounded-panel lg:border lg:border-line lg:bg-surface lg:p-5 lg:shadow-(--wl-shadow)"
+              class="min-w-0 lg:flex lg:flex-col lg:rounded-panel lg:border lg:border-line lg:bg-surface lg:p-5 lg:shadow-(--wl-shadow)"
             >
               <div class="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <h2 id="chart-title" class="font-semibold lg:text-lg">
+                <h2 id="chart-title" class="flex items-center gap-1 font-semibold lg:text-lg">
                   {{
                     t().dashboard.chartRange(
-                      proj.startYear,
-                      proj.years.at(-1)?.year ?? proj.startYear
+                      shownYears()[0] ?? proj.startYear,
+                      shownYears().at(-1) ?? proj.startYear
                     )
                   }}
+                  @if (!proj.firstShortfallYear) {
+                    <wl-info
+                      [label]="t().dashboard.chartInfo"
+                      [text]="t().dashboard.noShortfall(proj.years.length)"
+                    />
+                  }
                 </h2>
                 <div class="hidden gap-2 lg:flex">
                   <button
@@ -196,16 +198,14 @@ import { pathsCsv } from "./paths-csv";
                 <p class="mb-1 text-sm font-semibold text-negative">
                   {{ t().dashboard.shortfall(proj.firstShortfallYear) }}
                 </p>
-              } @else {
-                <p class="mb-1 text-sm text-positive">
-                  {{ t().dashboard.noShortfall(proj.years.length) }}
-                </p>
               }
               <wl-chart
                 #projection
                 [options]="chart()"
                 [label]="chartLabel()"
-                height="clamp(340px, 52vh, 520px)"
+                [tip]="focusIndex()"
+                [height]="viewport.phone() ? '340px' : '100%'"
+                class="lg:min-h-[400px] lg:flex-1"
               />
 
               <ng-template #exportMenu>
@@ -246,6 +246,23 @@ import { pathsCsv } from "./paths-csv";
                     <svg [wlIcon]="icons.Check" [size]="16" class="wl-menu-check"></svg>
                     {{ t().dashboard.viewBand }}
                   </button>
+                  @if (horizons().length > 0) {
+                    <hr class="my-1 border-line" />
+                    <p class="px-3 pt-1 pb-0.5 text-xs font-semibold text-ink-2">
+                      {{ t().dashboard.viewYears }}
+                    </p>
+                    @for (n of horizons(); track n) {
+                      <button
+                        cdkMenuItemRadio
+                        class="wl-menu-item"
+                        [cdkMenuItemChecked]="shownHorizon() === n"
+                        (cdkMenuItemTriggered)="horizon.set(n)"
+                      >
+                        <svg [wlIcon]="icons.Check" [size]="16" class="wl-menu-check"></svg>
+                        {{ n === null ? t().dashboard.viewAll : t().dashboard.viewHorizon(n) }}
+                      </button>
+                    }
+                  }
                 </div>
               </ng-template>
 
@@ -330,80 +347,53 @@ import { pathsCsv } from "./paths-csv";
 
             <!-- Wide screens: the Monte Carlo panel; on a phone it is the Monte Carlo tab. -->
             <aside aria-labelledby="goal-title" class="wl-panel hidden flex-col gap-4 p-5 lg:flex">
-              <h2 id="goal-title" class="text-lg font-semibold">{{ t().dashboard.mcTitle }}</h2>
+              <h2 id="goal-title" class="text-lg leading-snug font-semibold">
+                {{ t().dashboard.mcTitle }}
+              </h2>
               <wl-mc-summary layout="rows" class="flex-1" />
             </aside>
           </div>
 
-          <!-- Wide screens: where the year's money goes, and a card per path. On a phone both are on
-               the cash flow tab. -->
-          <div class="mt-6 hidden gap-6 lg:grid xl:grid-cols-2">
-            @if (flowYear(); as fy) {
-              <section aria-labelledby="flow-title" class="wl-panel min-w-0 p-5">
-                <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 id="flow-title" class="text-lg font-semibold">
-                    {{ t().cashflow.yearTitle(fy.year) }}
-                  </h2>
-                  <a
-                    class="text-sm underline decoration-line-strong underline-offset-4 hover:decoration-ink"
-                    [routerLink]="i18n.link('/cashflow')"
-                    >{{ t().nav.cashflow }}</a
-                  >
-                </div>
-                @if (sankey().links.length > 0) {
-                  <wl-chart
-                    [options]="sankeyOptions()"
-                    [label]="t().cashflow.sankeyLabel(fy.year)"
-                    height="300px"
-                  />
-                  <details class="mt-2">
-                    <summary class="cursor-pointer py-2 text-sm font-semibold">
-                      {{ t().common.showData }}
-                    </summary>
-                    <table class="wl-table">
-                      <thead>
-                        <tr>
-                          <th scope="col">{{ t().cashflow.from_ }}</th>
-                          <th scope="col">{{ t().cashflow.to_ }}</th>
-                          <th scope="col" class="num">{{ t().cashflow.amount }}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        @for (r of sankey().rows; track $index) {
-                          <tr>
-                            <td>{{ r.from }}</td>
-                            <td>{{ r.to }}</td>
-                            <td class="num">
-                              {{ fmt.money(r.value, undefined, { whole: true }) }}
-                            </td>
-                          </tr>
-                        }
-                      </tbody>
-                    </table>
-                  </details>
-                }
-              </section>
-            }
-            <section
-              aria-labelledby="paths-title"
-              [attr.class]="flowYear() ? 'min-w-0' : 'min-w-0 xl:col-span-2'"
-            >
-              <h2 id="paths-title" class="sr-only">{{ t().dashboard.paths }}</h2>
-              <div
-                [attr.class]="
-                  flowYear()
-                    ? 'grid h-full gap-4 sm:grid-cols-2'
-                    : 'grid h-full gap-4 sm:grid-cols-2 xl:grid-cols-4'
-                "
+          <!-- Wide screens: the year's money and today's allocation as two small flows, then a card
+               per path, as in the concept. On a phone both are on the cash flow tab. -->
+          <section aria-labelledby="stream-title" class="wl-panel mt-5 hidden p-5 lg:block">
+            <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="stream-title" class="text-lg font-semibold">
+                {{ t().dashboard.streamTitle }}
+              </h2>
+              <a
+                class="text-sm underline decoration-line-strong underline-offset-4 hover:decoration-ink"
+                [routerLink]="i18n.link('/cashflow')"
+                >{{ t().nav.cashflow }}</a
               >
-                @for (path of store.paths(); track path.id) {
-                  <wl-path-card [path]="path" [selected]="path.id === store.selected()?.id" />
+            </div>
+            <div
+              class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] xl:divide-x xl:divide-line"
+            >
+              <div class="grid min-w-0 grid-cols-2 gap-4 xl:pr-5">
+                @if (flowMini(); as f) {
+                  <wl-chart [options]="f.options" [label]="f.label" height="180px" />
+                }
+                @if (allocationMini(); as a) {
+                  <wl-chart [options]="a.options" [label]="a.label" height="180px" />
                 }
               </div>
-            </section>
-          </div>
+              <div class="min-w-0">
+                <h3 class="sr-only">{{ t().dashboard.paths }}</h3>
+                <div class="grid h-full grid-cols-4 gap-3">
+                  @for (path of store.paths(); track path.id) {
+                    <wl-path-card
+                      [path]="path"
+                      [selected]="path.id === store.selected()?.id"
+                      [compact]="true"
+                    />
+                  }
+                </div>
+              </div>
+            </div>
+          </section>
 
-          <aside class="mt-6 text-sm text-ink-2" [attr.aria-label]="t().plan.assumptions">
+          <aside class="mt-5 text-sm text-ink-2" [attr.aria-label]="t().plan.assumptions">
             <p>
               <span class="font-semibold text-ink">{{ t().plan.assumptions }}:</span>
               {{ t().plan.inflation }} {{ fmt.percent(inflation()) }} · {{ t().plan.horizon }}
@@ -426,7 +416,7 @@ export class DashboardPage {
   protected readonly fmt = inject(Format);
   private readonly chartTheme = inject(ChartTheme);
   private readonly sim = inject(Simulation);
-  private readonly viewport = inject(Viewport);
+  protected readonly viewport = inject(Viewport);
   protected readonly t = this.i18n.t;
 
   /** The chart's view: nominal or today's money, the Monte Carlo range on or off. */
@@ -525,34 +515,117 @@ export class DashboardPage {
     return proj.years[startsInJanuary ? 0 : 1] ?? proj.years[0]!;
   });
 
-  protected readonly sankey = computed(() => {
+  /** The year's money in one step: income into taxes, costs, loans and what is kept. */
+  protected readonly flowMini = computed(() => {
     const y = this.flowYear();
     const h = this.selHousehold();
-    if (!y || !h) return { nodes: [], links: [], rows: [] };
+    if (!y || !h) return null;
     const c = this.t().cashflow;
-    return yearSankey(
+    const p = this.chartTheme.palette();
+    const full = yearSankey(
       y,
       h,
-      this.chartTheme.palette(),
+      p,
       c,
-      (kind, category) => {
-        const map = (kind === "income" ? c.incomeTypes : c.categories) as Record<string, string>;
-        return map[category] ?? category;
-      },
-      {
-        kindName: (kind) => this.t().kinds.asset[kind],
-        mainAccountId: this.selProj()?.mainAccountId,
-      },
-      0.05,
+      (_, category) => category,
+      { kindName: (kind) => this.t().kinds.asset[kind] },
+      0,
+      true,
     );
+    const links = full.links.filter((l) => l.source !== "savings");
+    if (links.length === 0) return null;
+    const used = new Set(links.flatMap((l) => [l.source, l.target]));
+    // Short names, as in the concept; the tooltip and the label say the amounts.
+    const d = this.t().dashboard;
+    const short: Record<string, string> = {
+      taxes: d.streamTaxes,
+      "cat:all": d.streamCosts,
+      loans: d.streamLoans,
+      savings: d.streamSaved,
+    };
+    const nodes = full.nodes
+      .filter((n) => used.has(n.key))
+      .map((n) => ({ ...n, label: short[n.key] ?? n.label }));
+    const cur = this.store.currency();
+    const money = (v: number) => this.fmt.money(v, cur, { whole: true });
+    const label = (key: string) => nodes.find((n) => n.key === key)?.label ?? key;
+    return {
+      options: sankeyChart(p, nodes, links, money, false, true),
+      label: this.t().dashboard.streamLabel(
+        y.year,
+        links.map((l) => `${label(l.target)} ${money(l.value)}`).join(", "),
+      ),
+    };
   });
 
-  protected readonly sankeyOptions = computed(() => {
+  /** Where the money is today: the assets by kind of account (kinds under 6 % join "other"). */
+  protected readonly allocationMini = computed(() => {
+    const nw = this.store.netWorth();
+    if (!nw) return null;
+    const p = this.chartTheme.palette();
+    const parts = Object.entries(nw.byKind)
+      .map(([kind, m]) => ({ kind: kind as AssetKind, value: m?.toNumber() ?? 0 }))
+      .filter((x) => x.value > 0)
+      .sort((a, b) => b.value - a.value);
+    const total = parts.reduce((s, x) => s + x.value, 0);
+    if (total <= 0) return null;
+    const kept = new Map<AssetKind, number>();
+    for (const x of parts) {
+      const kind = x.value < total * 0.06 ? "other" : x.kind;
+      kept.set(kind, (kept.get(kind) ?? 0) + x.value);
+    }
+    const nodes: SankeyNode[] = [
+      { key: "assets", label: this.t().dashboard.streamAllocation, color: p.accent },
+      ...[...kept.keys()].map((kind) => ({
+        key: kind,
+        label: this.t().kinds.asset[kind],
+        color: kindColor(kind, p),
+      })),
+    ];
+    const links = [...kept].map(([kind, value]) => ({ source: "assets", target: kind, value }));
     const cur = this.store.currency();
-    const { nodes, links } = this.sankey();
-    return sankeyChart(this.chartTheme.palette(), nodes, links, (v) =>
-      this.fmt.money(v, cur, { whole: true }),
-    );
+    const money = (v: number) => this.fmt.money(v, cur, { whole: true });
+    return {
+      options: sankeyChart(p, nodes, links, money, false, true),
+      label: this.t().dashboard.allocationLabel(
+        [...kept].map(([kind, v]) => `${this.t().kinds.asset[kind]} ${money(v)}`).join(", "),
+      ),
+    };
+  });
+
+  /**
+   * The years the chart shows: the next 15 or 25, or the whole plan. Over 40 years compound growth
+   * squeezes the paths into one line, so a longer plan opens on its next 25 years.
+   */
+  protected readonly horizon = signal<number | null>(25);
+  protected readonly horizons = computed(() => {
+    const n = this.store.paths()[0]?.projection.years.length ?? 0;
+    const options: (number | null)[] = [15, 25].filter((h) => h < n);
+    return options.length > 0 ? [...options, null] : [];
+  });
+  /** The horizon in force: a choice longer than the plan shows the whole plan. */
+  protected readonly shownHorizon = computed(() => {
+    const h = this.horizon();
+    return h !== null && this.horizons().includes(h) ? h : null;
+  });
+  protected readonly shownYears = computed(() => {
+    const proj = this.store.paths()[0]?.projection ?? this.selProj();
+    const all = proj?.years.map((y) => y.year) ?? [];
+    const h = this.shownHorizon();
+    return h ? all.slice(0, h) : all;
+  });
+
+  /** The year whose card shows by default: the year the plan reaches its goal, else 15 years on. */
+  private readonly focusYear = computed(() => {
+    const years = this.shownYears();
+    const reached = this.goal()?.reached;
+    if (reached && years.includes(reached)) return reached;
+    return years[Math.min(years.length - 1, 14)] ?? null;
+  });
+  protected readonly focusIndex = computed(() => {
+    const f = this.focusYear();
+    const i = f == null ? -1 : this.shownYears().indexOf(f);
+    return i >= 0 ? i : null;
   });
 
   protected readonly chartLabel = computed(() => {
@@ -568,69 +641,67 @@ export class DashboardPage {
     );
   });
 
-  /** The Monte Carlo P10–P90 range of the highlighted path, in today's money when the view asks. */
-  private readonly band = computed(() => {
-    const r = this.sim.latest();
-    if (!r || !this.showBand()) return null;
-    const { p10, p90 } = r.summary.bands;
-    if (!this.real()) return { name: this.t().dashboard.mcBand, low: p10, high: p90 };
-    const inflation = Number(this.inflation()) / 100;
-    const deflate = (v: number, i: number) => v / (1 + inflation) ** (i + 1);
-    return { name: this.t().dashboard.mcBand, low: p10.map(deflate), high: p90.map(deflate) };
-  });
-
+  /**
+   * Every path with its own Monte Carlo P10–P90 range: the highlighted path's from its own run (the
+   * full one once it has been started), the others' from a small run each; in today's money when the
+   * view asks.
+   */
   protected readonly chart = computed(() => {
-    const proj = this.selProj();
+    const paths = this.store.paths();
     const p = this.chartTheme.palette();
     const cur = this.store.currency();
-    if (!proj) return {};
-    const goal = this.selHousehold()?.goals.find((g) => g.currency === cur);
-    const band = this.band();
+    const years = this.shownYears();
+    if (paths.length === 0 || years.length === 0) return {};
+    const n = years.length;
     const real = this.real();
-    const format = {
-      axis: (v: number) => this.fmt.compactMoney(v, cur),
-      value: (v: number) => this.fmt.money(v, cur, { whole: true }),
-    };
-    const markLine = goal
-      ? { value: Number(goal.target), label: `${this.t().dashboard.goal}: ${goal.name}` }
-      : null;
-    if (this.store.paths().length > 1) {
-      return pathsChart(
-        this.store.paths(),
-        this.store.selected()?.id ?? BASELINE,
-        p,
-        (x) => this.pathName(x),
-        format,
-        {
-          pins: this.pins(),
-          real,
-          legend: !this.viewport.phone(),
-          ...(markLine ? { markLine } : {}),
-          ...(band ? { band } : {}),
-        },
-      );
-    }
-    const nominal = {
-      name: this.t().dashboard.nominal,
-      data: proj.years.map((y) => y.netWorth.toNumber()),
-    };
-    const today = {
-      name: this.t().dashboard.real,
-      data: proj.years.map((y) => y.netWorthReal.toNumber()),
-    };
-    const [strong, quiet] = real ? [today, nominal] : [nominal, today];
-    return lineChart(
+    const inflation = Number(this.inflation()) / 100;
+    const deflate = (v: number, i: number) => (real ? v / (1 + inflation) ** (i + 1) : v);
+    const selected = this.store.selected()?.id ?? BASELINE;
+    const latest = this.sim.latest();
+    const ranges = this.sim.bands();
+    const goal = this.selHousehold()?.goals.find((g) => g.currency === cur);
+    const list: MultiversePath[] = paths.map((path) => {
+      const own = ranges.get(path.id);
+      const range =
+        path.id === selected && latest
+          ? { low: latest.summary.bands.p10, high: latest.summary.bands.p90 }
+          : own && own.projection === path.projection
+            ? { low: own.p10, high: own.p90 }
+            : null;
+      return {
+        name: this.pathName(path),
+        color: p.scenarios[path.slot] ?? p.accent,
+        slot: path.slot,
+        selected: path.id === selected,
+        data: years.map((_, i) => {
+          const y = path.projection.years[i];
+          return y ? (real ? y.netWorthReal : y.netWorth).toNumber() : null;
+        }),
+        band:
+          range && this.showBand()
+            ? {
+                low: range.low.slice(0, n).map(deflate),
+                high: range.high.slice(0, n).map(deflate),
+              }
+            : null,
+      };
+    });
+    const last = years.at(-1) ?? 0;
+    return multiverseChart(
       p,
-      proj.years.map((y) => y.year),
-      [
-        { ...strong, color: p.scenarios[0], area: true, strong: true, slot: 0 },
-        { ...quiet, color: p.ink2, dashed: true },
-      ],
-      format,
+      years,
+      list,
       {
-        pins: this.pins(),
-        ...(markLine ? { markLine: { ...markLine, color: p.ink2 } } : {}),
-        ...(band ? { band: { ...band, color: p.scenarios[0] } } : {}),
+        axis: (v) => this.fmt.compactMoney(v, cur),
+        compact: (v) => this.fmt.compactMoney(v, cur),
+      },
+      {
+        pins: this.pins().filter((pin) => Number(pin.x) <= last),
+        markLine: goal
+          ? { value: Number(goal.target), label: `${this.t().dashboard.goal}: ${goal.name}` }
+          : null,
+        focus: this.focusYear(),
+        compact: this.viewport.phone(),
       },
     );
   });

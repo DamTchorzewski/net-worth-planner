@@ -3,49 +3,41 @@ import { Format } from "../format/format";
 import { I18n } from "../i18n/i18n";
 import { PlanStore } from "../state/plan.store";
 
-/** The quiet KPI row above every page: net worth today, the first goal, the plan and its paths. */
+/** The top bar's figures on wide screens: net worth today, the first goal, the plan and its paths. */
 @Component({
   selector: "wl-plan-summary",
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <!-- Always drawn at one height, so the page below never jumps when the plan loads. Wide screens:
-         label over a larger figure, as in the concept. -->
-    <section
-      [attr.aria-label]="t().shell.summary"
-      class="min-h-[2.8125rem] border-b border-line bg-bg/80 px-4 py-2.5 backdrop-blur md:px-8 lg:min-h-[4.25rem]"
-    >
+    <!-- The top bar's figures, as in the concept: label over a larger value, thin rules between. -->
+    <section [attr.aria-label]="t().shell.summary" class="block min-h-12">
       @if (kpis(); as k) {
-        <dl class="mx-auto flex max-w-7xl items-center gap-x-4 text-sm sm:gap-x-8 lg:justify-end">
-          <div class="flex shrink-0 items-baseline gap-2 lg:flex-col lg:gap-0">
-            <dt class="text-ink-2">{{ t().shell.kpiNetWorth }}</dt>
-            <dd class="num text-base font-semibold lg:text-xl" data-testid="kpi-net-worth">
+        <dl class="flex items-center justify-end divide-x divide-line">
+          <div class="flex shrink-0 flex-col pr-5">
+            <dt class="text-sm text-ink-2">{{ t().shell.kpiNetWorth }}</dt>
+            <dd class="num text-xl font-semibold" data-testid="kpi-net-worth">
               {{ k.netWorth }}
             </dd>
           </div>
           @if (k.goal) {
-            <div
-              class="hidden min-w-0 items-baseline gap-2 border-l border-line pl-8 xl:flex xl:flex-col xl:gap-0"
-            >
-              <dt class="text-ink-2">{{ t().shell.kpiGoal }}</dt>
-              <dd class="num truncate text-base font-semibold lg:text-xl">
-                {{ k.goal }}
-                <span class="font-normal text-ink-2">· {{ k.goalName }}</span>
-              </dd>
+            <div class="flex min-w-0 shrink-0 flex-col px-5">
+              <dt class="text-sm text-ink-2" [title]="k.goalName ?? ''">
+                {{ t().shell.kpiGoal }}<span class="sr-only">: {{ k.goalName }}</span>
+              </dt>
+              <dd class="num text-xl font-semibold">{{ k.goal }}</dd>
             </div>
           }
-          <div
-            class="flex min-w-0 items-baseline gap-2 border-line lg:flex-col lg:gap-0 lg:border-l lg:pl-8"
-          >
-            <dt class="sr-only text-ink-2 sm:not-sr-only">{{ t().shell.kpiPlan }}</dt>
-            <dd class="flex min-w-0 items-center gap-2 font-semibold lg:text-xl">
-              <span class="truncate">{{ k.plan }}</span>
-              @if (k.paths) {
-                <span class="hidden shrink-0 font-normal text-ink-2 xl:inline"
-                  >· {{ k.paths }}</span
-                >
-              }
+          <div class="hidden min-w-0 flex-col pl-5 xl:flex">
+            <dt class="text-sm text-ink-2">{{ t().shell.kpiActive }}</dt>
+            <dd class="flex min-w-0 items-center gap-2 text-xl font-semibold">
+              <span class="truncate"
+                >{{ k.plan }}
+                @if (k.paths) {
+                  <span class="font-normal text-ink-2">({{ k.paths }})</span>
+                }
+              </span>
               @if (store.sample()) {
-                <span class="wl-chip">{{ t().shell.sampleTag }}</span>
+                <!-- The sample banner says it on the overview; the tag keeps it in view elsewhere. -->
+                <span class="wl-chip shrink-0 text-xs">{{ t().shell.sampleTag }}</span>
               }
             </dd>
           </div>

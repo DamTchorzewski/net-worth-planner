@@ -63,34 +63,64 @@
   </div>
 </ng-template>
 
-<div class="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
-  <!-- Wide screens: a sticky sidebar. -->
-  <aside
-    class="sticky top-0 hidden h-dvh flex-col gap-8 border-r border-line bg-surface px-4 py-6 lg:flex"
+<div class="flex min-h-dvh flex-col">
+  <!-- Wide screens: one top bar as in the concept: the brand with its subtitle, the plan's figures, and
+       the menu with every page, the theme and the language. The pages get the full width. -->
+  <header
+    class="hidden min-h-[4.75rem] items-center gap-6 border-b border-line bg-bg/80 px-8 lg:flex"
   >
     <a
       [routerLink]="i18n.link('/')"
-      class="flex items-center gap-2.5 px-2 text-xl font-semibold tracking-tight"
+      class="flex shrink-0 items-center gap-3 [&_svg]:size-10"
+      data-testid="brand"
     >
       <wl-logo />
-      {{ t().meta.appName }}
-    </a>
-    <ng-container *ngTemplateOutlet="navigation; context: { inDialog: false }" />
-    <div class="mt-auto flex flex-col gap-5 px-2">
-      <ng-container *ngTemplateOutlet="preferences; context: { group: 'theme-side' }" />
-    </div>
-  </aside>
-
-  <!-- Small screens: the brand with its subtitle, the menu with every page (a modal dialog); the four
-       sections are in the tab bar at the bottom. -->
-  <header class="flex items-center justify-between px-4 pt-3 pb-1 lg:hidden">
-    <a [routerLink]="i18n.link('/')" class="flex min-h-11 items-center gap-2.5">
-      <wl-logo />
       <span class="flex flex-col">
-        <span class="font-display text-lg leading-tight font-semibold">{{ t().meta.appName }}</span>
-        <span class="text-xs text-ink-2">{{ t().shell.subtitle }}</span>
+        <span class="font-display text-2xl leading-tight font-semibold tracking-tight">{{
+          t().meta.appName
+        }}</span>
+        <span class="text-sm text-ink-2">{{ t().shell.subtitle }}</span>
       </span>
     </a>
+    <!-- The plan (engine, schema, storage) loads after the first paint, outside the first bundle. -->
+    @defer (on idle) {
+      <wl-plan-summary class="ml-auto min-w-0" />
+    } @placeholder {
+      <div class="ml-auto"></div>
+    }
+    <button
+      type="button"
+      class="wl-button-quiet min-h-10 shrink-0 gap-2 text-sm"
+      [attr.aria-label]="t().shell.openMenu + ': ' + current()"
+      aria-haspopup="dialog"
+      (click)="openMenu()"
+    >
+      <svg [wlIcon]="icons.Menu" [size]="18"></svg>
+      <span>{{ current() }}</span>
+    </button>
+  </header>
+
+  <!-- Small screens: the overview opens with the brand and its subtitle; the other tabs start with their
+       own title, the menu button beside it. The four sections are in the tab bar at the bottom. -->
+  @if (home()) {
+    <header class="flex items-center justify-between px-4 pt-3 pb-1 lg:hidden">
+      <a [routerLink]="i18n.link('/')" class="flex min-h-11 items-center gap-2.5">
+        <wl-logo />
+        <span class="flex flex-col">
+          <span class="font-display text-lg leading-tight font-semibold">{{
+            t().meta.appName
+          }}</span>
+          <span class="text-xs text-ink-2">{{ t().shell.subtitle }}</span>
+        </span>
+      </a>
+      <ng-container *ngTemplateOutlet="menuButton" />
+    </header>
+  } @else {
+    <div class="absolute top-3 right-2 z-10 lg:hidden">
+      <ng-container *ngTemplateOutlet="menuButton" />
+    </div>
+  }
+  <ng-template #menuButton>
     <button
       type="button"
       class="inline-flex size-11 items-center justify-center rounded-control hover:bg-surface-2"
@@ -100,7 +130,7 @@
     >
       <svg [wlIcon]="icons.Menu" [size]="22"></svg>
     </button>
-  </header>
+  </ng-template>
   <dialog
     #menu
     aria-labelledby="menu-title"
@@ -127,19 +157,12 @@
     </div>
   </dialog>
 
-  <div class="flex min-w-0 flex-col">
-    <!-- The plan (engine, schema, storage) loads after the first paint, outside the first bundle. -->
-    <!-- Wide screens only: on a phone the overview shows the same figures as tiles. -->
-    @defer (on idle) {
-      <wl-plan-summary class="hidden lg:block" />
-    } @placeholder {
-      <div class="hidden min-h-[4.25rem] border-b border-line lg:block"></div>
-    }
+  <div class="flex min-w-0 flex-1 flex-col">
     <!-- At least a screen tall: the footer starts below the fold, so it never jumps as a page loads. -->
     <main
       id="main"
       tabindex="-1"
-      class="mx-auto min-h-dvh w-full max-w-7xl flex-1 px-4 pt-4 pb-8 md:px-8 lg:py-10"
+      class="mx-auto min-h-dvh w-full max-w-[90rem] flex-1 px-4 pt-4 pb-8 md:px-8 lg:pt-6 lg:pb-10"
     >
       <router-outlet />
     </main>
@@ -147,7 +170,7 @@
       class="border-t border-line px-4 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-sm text-ink-2 md:px-8 lg:pb-5"
     >
       <div
-        class="mx-auto flex max-w-7xl flex-col gap-2 md:flex-row md:items-center md:justify-between"
+        class="mx-auto flex max-w-[90rem] flex-col gap-2 md:flex-row md:items-center md:justify-between"
       >
         <p class="flex items-center gap-2">
           <svg [wlIcon]="icons.ShieldCheck" [size]="16" class="text-positive"></svg>
