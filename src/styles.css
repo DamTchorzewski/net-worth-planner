@@ -467,6 +467,8 @@
 
   /* The phone's swipeable cards: one row that snaps, the next card peeking in at the edge. */
   .wl-deck {
+    /* The containing block of the cards' screen-reader text, so it scrolls with them. */
+    position: relative;
     display: flex;
     gap: 0.75rem;
     margin-inline: -1rem;

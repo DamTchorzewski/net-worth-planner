@@ -60,8 +60,9 @@ test("a forked path with its own event is compared, survives a reload and can be
       .click();
     await ready(page);
   }
+  // The short card: the value at the end of the plan and the path's own first event.
   await expect(page.getByRole("article", { name: "World trip" })).toContainText(
-    "against the baseline",
+    /PLN\s[\d.]+m[\s\S]*\(\d{4}\)/,
   );
   expect(errors).toEqual([]);
 });

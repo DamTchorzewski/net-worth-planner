@@ -75,7 +75,7 @@ import { Viewport } from "../../core/layout/viewport";
       @if (year(); as y) {
         <!-- Wide screens: the year's figures, then the diagram. Phones (order classes): the diagram
              first, the paths as swipeable cards, then the figures. -->
-        <section aria-labelledby="year-title" class="flex flex-col">
+        <section aria-labelledby="year-title" class="flex min-w-0 flex-col">
           <div
             class="mb-4 flex items-center justify-between gap-3 lg:flex-wrap lg:items-end lg:gap-4"
           >
@@ -156,7 +156,7 @@ import { Viewport } from "../../core/layout/viewport";
 
           <!-- Phones: the paths as swipeable cards (on wide screens they are on the overview). -->
           @if (store.paths().length > 0) {
-            <div class="mt-6 max-lg:order-3 lg:hidden">
+            <div class="mt-6 min-w-0 max-lg:order-3 lg:hidden">
               <h2 id="cards-title" class="text-xl font-semibold">{{ t().cashflow.cardsTitle }}</h2>
               <p class="wl-hint mb-3">{{ t().cashflow.cardsHint }}</p>
               <wl-path-deck [label]="t().cashflow.cardsTitle" />

@@ -222,12 +222,14 @@ export class PathDeck {
     const el = this.track().nativeElement;
     const first = el.firstElementChild as HTMLElement | null;
     if (!first) return;
+    const last = this.store.paths().length - 1;
+    // The last cards can never reach the start of the row: at the end of the row, the last one is current.
+    if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 2) {
+      this.current.set(last);
+      return;
+    }
     const step = first.offsetWidth + 12;
-    const i = Math.max(
-      0,
-      Math.min(this.store.paths().length - 1, Math.round(el.scrollLeft / step)),
-    );
-    this.current.set(i);
+    this.current.set(Math.max(0, Math.min(last, Math.round(el.scrollLeft / step))));
   }
 
   protected show(i: number): void {
