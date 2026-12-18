@@ -35,8 +35,9 @@ async function shoot(opts, name, file) {
     await page.getByRole("heading", { name: "You are looking at a sample household" }).waitFor({
       state: "detached",
     });
-    // The ring, then every path's own range (a small run each, a moment after the ring).
-    await page.getByRole("img", { name: /chance of reaching|never run out/ }).waitFor();
+    // Every path's own range: a small run each, a moment after the plan settles (the ring only on wide screens).
+    if (!opts.isMobile)
+      await page.getByRole("img", { name: /chance of reaching|never run out/ }).waitFor();
     await page.waitForTimeout(2500);
   }
   if (name === "simulation") {

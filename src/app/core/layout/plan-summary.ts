@@ -32,7 +32,8 @@ import { PlanStore } from "../state/plan.store";
               <span class="truncate"
                 >{{ k.plan }}
                 @if (k.paths) {
-                  <span class="font-normal text-ink-2">({{ k.paths }})</span>
+                  <!-- Beside the plan name from 1440 px; narrower bars keep it for screen readers. -->
+                  <span class="font-normal text-ink-2 max-[90rem]:sr-only">({{ k.paths }})</span>
                 }
               </span>
               @if (store.sample()) {
