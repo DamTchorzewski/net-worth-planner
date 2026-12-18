@@ -25,6 +25,9 @@ export interface MultiverseFormat {
  * path (on hover, and at the focus year by default; the chart component shows it), the plan's events
  * as labelled pins on the highlighted path, and the goal as a dashed line.
  */
+/** The phone's y-axis label strip, in px: "PLN 120m" at 10 px fits. */
+const AXIS_ROOM = 54;
+
 export function multiverseChart(
   palette: ChartPalette,
   years: readonly number[],
@@ -138,7 +141,15 @@ export function multiverseChart(
           coord: [idx, y],
           value: pin.label,
           // Alternate above and below the line, so neighbouring labels keep apart.
-          label: { position: n % 2 === 0 ? "top" : "bottom" },
+          label: {
+            position: n % 2 === 0 ? "top" : "bottom",
+            // On a phone the plot is narrow: labels near an edge grow inwards, clear of the axes.
+            ...(compact && idx < categories.length / 3
+              ? { align: "left", offset: [-12, 0] }
+              : compact && idx > (categories.length * 2) / 3
+                ? { align: "right", offset: [12, 0] }
+                : {}),
+          },
         };
       })
       .filter((d) => d !== null);
@@ -215,7 +226,10 @@ export function multiverseChart(
     animation: false,
     aria: { enabled: false },
     textStyle: { fontFamily: palette.font, color: palette.ink2 },
-    grid: { left: 8, right: compact ? 12 : 20, top: 16, bottom: 8, containLabel: true },
+    // A phone gives the y-axis labels a fixed strip, so the year card can start right of it.
+    grid: compact
+      ? { left: AXIS_ROOM, right: 12, top: 16, bottom: 24, containLabel: false }
+      : { left: 8, right: 20, top: 16, bottom: 8, containLabel: true },
     legend: {
       show: !compact,
       orient: "vertical",
@@ -257,6 +271,12 @@ export function multiverseChart(
         size: { contentSize: [number, number]; viewSize: [number, number] },
       ) => {
         const [w] = size.contentSize;
+        // A phone: right of the y-axis labels, beside the column when it fits, else as far right as it can go.
+        if (compact) {
+          const fits = point[0] + 14 + w <= size.viewSize[0] - 4;
+          const x = fits ? point[0] + 14 : Math.max(AXIS_ROOM + 4, size.viewSize[0] - w - 4);
+          return [x, 18];
+        }
         const right = point[0] + 14;
         if (right + w <= size.viewSize[0] - 8) return [right, 18];
         // On the left the legend box holds the top corner: the card goes under it.
@@ -266,7 +286,7 @@ export function multiverseChart(
         const i = items[0]?.dataIndex ?? 0;
         const rows = paths.map((p) => {
           const v = p.data[i];
-          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:18px"><span>${dot(p.color)}${escapeHtml(p.name)}</span><b>${
+          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:${compact ? 10 : 18}px"><span>${dot(p.color)}${escapeHtml(p.name)}</span><b>${
             v == null ? "—" : escapeHtml(format.compact(v))
           }</b></div>`;
         });
