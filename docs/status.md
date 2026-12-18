@@ -25,8 +25,11 @@ What works, what waits and what is missing in WealthLab, as of **2026-12-16**. T
   bar (Multiverse, Monte Carlo, Cash flow, Paths), tiles and path chips, the Monte Carlo tab, swipeable path
   cards; the overview's run button runs the simulation in place; the safe withdrawal rate; the Sankey splits
   savings by account kind; the chart's Export (SVG, CSV) and View (today's money, range) menus.
+- Third concept pass (2026-12-18): no sidebar, one top bar with the KPIs and a menu; every path with its own
+  P10–P90 band, the legend box, the year card and labelled pins; the Monte Carlo panel's long sentences in info
+  buttons; the "cashflow stream & milestones" card; the phone tabs' own titles and coloured flow nodes.
 
-- Angular 22.3 zoneless shell: sidebar (dialog on phones), skip link, Polish at `/`, English at `/en`,
+- Angular 22.3 zoneless shell: top bar with a menu dialog (a tab bar on phones), skip link, Polish at `/`, English at `/en`,
   theme system/light/dark without a flash.
 - `pnpm check` (format, lint, three typechecks, engine and app tests) and `pnpm test:e2e` (smoke, axe in
   both themes, no foreign requests, reduced motion, shell flows) under the production CSP.

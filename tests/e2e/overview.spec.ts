@@ -29,19 +29,37 @@ test("the overview shows the plan summary, the paths, the Monte Carlo panel and 
   await expect(
     page.getByRole("img", { name: /^\d+% chance of reaching Financial independence by 2046$/ }),
   ).toBeVisible();
+  // The long sentences wait behind info buttons, as in the concept.
+  await expect(page.getByTestId("goal-progress")).toHaveCount(0);
+  await page.getByRole("button", { name: "About the goal" }).click();
   await expect(page.getByTestId("goal-progress")).toContainText(/\d+% of the goal/);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("goal-progress")).toHaveCount(0);
   await expect(page.getByTestId("mc-numbers")).toContainText(/Safe withdrawal rate\s*\d+\.\d{2}%/);
   const verdicts = page.getByTestId("stress-verdicts").getByRole("listitem");
   await expect(verdicts).toHaveCount(4);
   await expect(verdicts.first()).toContainText(
     /Market crash\s*(Safe|Caution|At risk) \(\d+% odds\)/,
   );
-  await expect(page.getByRole("img", { name: /Line chart of projected net worth/ })).toBeVisible();
-  await expect(page.getByRole("img", { name: /Flow diagram of/ })).toBeVisible();
-  await expect(page.getByRole("article", { name: "Baseline plan" })).toContainText(/PLN\s[\d,]+/);
-  // Every forked path's card shows its difference and its first milestone.
+  // The projection: a line per path, the legend inside the plot, the year card listing every path.
+  const chart = page.getByRole("img", { name: /Line chart of projected net worth/ });
+  await expect(chart).toBeVisible();
+  for (const name of ["Overpay the mortgage", "Invest 3 000 more", "Lump sum and a sabbatical"]) {
+    await expect(chart).toContainText(name);
+  }
+  await expect(
+    page.getByRole("heading", { name: /Multiverse net worth projection 2026–2050/ }),
+  ).toBeVisible();
+  // The cash flow stream: the year's money and today's allocation, then a card per path.
+  await expect(
+    page.getByRole("img", { name: /Where the money of \d{4} goes: Taxes/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: /Where the money is today: Real estate/ }),
+  ).toBeVisible();
+  await expect(page.getByRole("article", { name: "Baseline plan" })).toContainText(/PLN\s[\d.]+m/);
   await expect(page.getByRole("article", { name: "Overpay the mortgage" })).toContainText(
-    /against the baseline[\s\S]*\(\d{4}\)/,
+    /PLN\s[\d.]+m[\s\S]*\(\d{4}\)/,
   );
 
   // The concept's run button runs the full simulation right here, with the stress test's settings.
@@ -63,17 +81,22 @@ test("the chart's View menu switches to today's money and Export downloads every
   const chart = page.getByRole("img", { name: /Line chart of projected net worth/ });
   const nominal = await chart.getAttribute("aria-label");
 
-  await page.getByRole("button", { name: "View" }).click();
+  await page.getByRole("button", { name: "View", exact: true }).click();
   await page.getByRole("menuitemradio", { name: "In today's money" }).click();
   await expect(chart).not.toHaveAttribute("aria-label", nominal!);
-  await page.getByRole("button", { name: "View" }).click();
+  await page.getByRole("button", { name: "View", exact: true }).click();
   await expect(page.getByRole("menuitemradio", { name: "In today's money" })).toHaveAttribute(
     "aria-checked",
     "true",
   );
   await page.keyboard.press("Escape");
 
-  await page.getByRole("button", { name: "Export" }).click();
+  // A 40-year plan opens on its next 25 years; the menu shows the whole plan.
+  await page.getByRole("button", { name: "View", exact: true }).click();
+  await page.getByRole("menuitemradio", { name: "The whole plan" }).click();
+  await expect(page.getByRole("heading", { name: /projection 2026–2065/ })).toBeVisible();
+
+  await page.getByRole("button", { name: "Export", exact: true }).click();
   const csvDownload = page.waitForEvent("download");
   await page.getByRole("menuitem", { name: "Every path as CSV" }).click();
   const csv = await readFile((await (await csvDownload).path())!, "utf8");
@@ -85,7 +108,7 @@ test("the chart's View menu switches to today's money and Export downloads every
   );
   expect(lines).toHaveLength(41);
 
-  await page.getByRole("button", { name: "Export" }).click();
+  await page.getByRole("button", { name: "Export", exact: true }).click();
   // The item waits for the chart library, which loads when the browser is idle.
   const svgItem = page.getByRole("menuitem", { name: "Chart as SVG image" });
   await expect(svgItem).not.toHaveAttribute("aria-disabled", "true");
@@ -129,6 +152,7 @@ test("a phone gets its own screens: tiles, path chips and a bottom tab bar", asy
 
   await tabs.getByRole("link", { name: "Cash flow" }).click();
   await expect(page).toHaveURL(/\/en\/cashflow$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Cashflow stream & scenarios/);
   await expect(page.getByRole("img", { name: /Flow diagram of/ })).toBeVisible();
   const deck = page.getByRole("region", { name: "Your paths at a glance" });
   await expect(deck.getByRole("article")).toHaveCount(4);

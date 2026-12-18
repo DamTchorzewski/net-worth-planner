@@ -27,8 +27,8 @@ Net worth, cash flow, loans and Polish 2026 taxes, scenario paths on one chart a
   instalment, side by side.
 - **Taxes**: Polish 2026 rules per person (scale, flat 19 %, lump sum, ZUS and health contributions, PPK, IKZE, Belka)
   or one generic rate, with the rules and their sources shown ([docs/taxes.md](docs/taxes.md)).
-- **Up to four futures**: paths forked from the plan, each storing only what it changes, on one chart with the
-  difference at 5, 10 and 20 years and the year one pulls ahead ([ADR 0007](docs/adr/0007-scenarios-as-overlays.md)).
+- **Up to four futures**: paths forked from the plan, each storing only what it changes, on one chart (each with
+  its own Monte Carlo P10–P90 band) with the difference at 5, 10 and 20 years and the year one pulls ahead ([ADR 0007](docs/adr/0007-scenarios-as-overlays.md)).
 - **Stress test**: 10 000 seeded Monte Carlo paths in Web Workers, normal or fat-tailed returns with correlated
   assets, a P10–P90 fan chart, the chance of success, the safe withdrawal rate and four stress tests with a verdict
   ([ADR 0008](docs/adr/0008-monte-carlo-model.md)); the overview runs it in place.

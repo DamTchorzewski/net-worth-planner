@@ -26,20 +26,22 @@ let nextId = 0;
       class="inline-grid size-7 place-items-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
       [attr.aria-label]="label()"
       [attr.aria-expanded]="open()"
-      [attr.aria-controls]="id"
+      [attr.aria-controls]="open() ? id : null"
       (click)="open.set(!open())"
     >
       <svg [wlIcon]="icon" [size]="16"></svg>
     </button>
-    <div
-      [id]="id"
-      role="note"
-      [hidden]="!open()"
-      [class]="'wl-info-bubble ' + (align() === 'end' ? 'right-0' : 'left-1/2 -translate-x-1/2')"
-      [attr.data-testid]="testId() || null"
-    >
-      {{ text() }}
-    </div>
+    <!-- Rendered only while open, so the sentence is not read twice around the figures it explains. -->
+    @if (open()) {
+      <div
+        [id]="id"
+        role="note"
+        [class]="'wl-info-bubble ' + (align() === 'end' ? 'right-0' : 'left-1/2 -translate-x-1/2')"
+        [attr.data-testid]="testId() || null"
+      >
+        {{ text() }}
+      </div>
+    }
   `,
   host: {
     class: "relative inline-flex align-middle",

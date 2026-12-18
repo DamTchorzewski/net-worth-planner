@@ -113,7 +113,7 @@ test("a loan added on Net worth gets a schedule and an overpayment simulator", a
     .getByRole("link")
     .click();
   await expect(page).toHaveURL(/\/en\/loans\?loan=/);
-  await expect(page.getByLabel("Loan")).toHaveValue(/debt-/);
+  await expect(page.getByLabel("Loan", { exact: true })).toHaveValue(/debt-/);
   await page.getByRole("textbox", { name: "Overpayment" }).fill("1000");
   const shorter = page.locator(".wl-panel", {
     has: page.getByRole("heading", { name: "Shorter term" }),
