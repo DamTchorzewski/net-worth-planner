@@ -10,6 +10,7 @@ const palette = {
   negative: "#n",
   warning: "#w",
   ink2: "#i",
+  scenarios: ["#s1", "#s2", "#s3", "#s4"],
 } as ChartPalette;
 
 describe("yearSankey", () => {
@@ -72,5 +73,13 @@ describe("yearSankey", () => {
   it("lists the same flows as rows for the table", () => {
     expect(sankey.rows).toHaveLength(sankey.links.length);
     expect(sankey.rows.some((r) => r.from === en.cashflow.savings)).toBe(true);
+  });
+
+  it("colours each band by what it is", () => {
+    const color = (key: string) => sankey.nodes.find((n) => n.key === key)?.color;
+    expect(color("taxes")).toBe("#n");
+    expect(color("savings")).toBe("#s3");
+    expect(color("kind:etf")).toBe("#s1");
+    expect(color("kind:cash")).toBe("#p");
   });
 });

@@ -52,56 +52,87 @@ export function pathMilestone(
   selector: "wl-path-card",
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <article
-      class="wl-path-card flex flex-col"
-      [class.is-selected]="selected()"
-      [style.--path]="'var(--wl-s' + (path().slot + 1) + ')'"
-      [attr.aria-labelledby]="'card-' + idPrefix() + path().id"
-    >
-      <p class="wl-path-kicker">{{ kicker() }}</p>
-      <h3
-        [id]="'card-' + idPrefix() + path().id"
-        class="mt-0.5 flex items-center gap-2 font-semibold"
+    @if (compact()) {
+      <!-- The overview's and the phone's short card, as in the concepts: label, name, the value at the
+           end, the first milestone. -->
+      <article
+        class="wl-path-card wl-path-card-compact flex flex-col"
+        [class.is-selected]="selected()"
+        [style.--path]="'var(--wl-s' + (path().slot + 1) + ')'"
+        [attr.aria-labelledby]="'card-' + idPrefix() + path().id"
       >
-        <svg width="22" height="8" aria-hidden="true" class="shrink-0">
-          <line
-            x1="1"
-            y1="4"
-            x2="21"
-            y2="4"
-            [attr.stroke]="'var(--wl-s' + (path().slot + 1) + ')'"
-            stroke-width="3"
-            stroke-linecap="round"
-            [attr.stroke-dasharray]="dash()"
-          />
-        </svg>
-        <span class="min-w-0 truncate">{{ name() }}</span>
-      </h3>
-      @if (path().note) {
-        <p class="mt-1 line-clamp-2 text-sm text-ink-2">{{ path().note }}</p>
-      }
-      @if (last(); as l) {
-        <p class="mt-3 text-sm text-ink-2">{{ t().dashboard.endValue(l.year) }}</p>
-        <p class="num text-2xl font-semibold tracking-tight">
-          {{ fmt.money(l.netWorth, undefined, { whole: true }) }}
-        </p>
-      }
-      @if (path().comparison; as c) {
-        <p
-          class="num mt-1 text-sm"
-          [class.text-positive]="c.end.difference > 0"
-          [class.text-negative]="c.end.difference < 0"
+        <h3 [id]="'card-' + idPrefix() + path().id" class="min-w-0">
+          <span class="wl-path-kicker block text-sm">{{ kicker() }}</span>
+          <span class="line-clamp-2 block text-sm text-ink-2">{{ name() }}</span>
+        </h3>
+        @if (last(); as l) {
+          <p class="num mt-2 text-2xl font-semibold tracking-tight">
+            <span class="sr-only">{{ t().dashboard.endValue(l.year) }}:</span>
+            {{ fmt.compactMoney(l.netWorth.toNumber(), store.currency()) }}
+          </p>
+        }
+        @if (milestone(); as m) {
+          <p class="mt-auto min-w-0 pt-2">
+            <span
+              class="wl-chip wl-chip-path max-w-full truncate"
+              [title]="m.label + ' (' + m.year + ')'"
+              >{{ m.label }} ({{ m.year }})</span
+            >
+          </p>
+        }
+      </article>
+    } @else {
+      <article
+        class="wl-path-card flex flex-col"
+        [class.is-selected]="selected()"
+        [style.--path]="'var(--wl-s' + (path().slot + 1) + ')'"
+        [attr.aria-labelledby]="'card-' + idPrefix() + path().id"
+      >
+        <p class="wl-path-kicker">{{ kicker() }}</p>
+        <h3
+          [id]="'card-' + idPrefix() + path().id"
+          class="mt-0.5 flex items-center gap-2 font-semibold"
         >
-          {{ fmt.money(c.end.difference, undefined, { whole: true, signed: true }) }}
-          {{ t().scenarios.vsBaseline }}
-        </p>
-      }
-      @if (milestone(); as m) {
-        <p class="mt-auto pt-3">
-          <span class="wl-chip wl-chip-path">{{ m.label }} ({{ m.year }})</span>
-        </p>
-      }
-    </article>
+          <svg width="22" height="8" aria-hidden="true" class="shrink-0">
+            <line
+              x1="1"
+              y1="4"
+              x2="21"
+              y2="4"
+              [attr.stroke]="'var(--wl-s' + (path().slot + 1) + ')'"
+              stroke-width="3"
+              stroke-linecap="round"
+              [attr.stroke-dasharray]="dash()"
+            />
+          </svg>
+          <span class="min-w-0 truncate">{{ name() }}</span>
+        </h3>
+        @if (path().note) {
+          <p class="mt-1 line-clamp-2 text-sm text-ink-2">{{ path().note }}</p>
+        }
+        @if (last(); as l) {
+          <p class="mt-3 text-sm text-ink-2">{{ t().dashboard.endValue(l.year) }}</p>
+          <p class="num text-2xl font-semibold tracking-tight">
+            {{ fmt.money(l.netWorth, undefined, { whole: true }) }}
+          </p>
+        }
+        @if (path().comparison; as c) {
+          <p
+            class="num mt-1 text-sm"
+            [class.text-positive]="c.end.difference > 0"
+            [class.text-negative]="c.end.difference < 0"
+          >
+            {{ fmt.money(c.end.difference, undefined, { whole: true, signed: true }) }}
+            {{ t().scenarios.vsBaseline }}
+          </p>
+        }
+        @if (milestone(); as m) {
+          <p class="mt-auto pt-3">
+            <span class="wl-chip wl-chip-path">{{ m.label }} ({{ m.year }})</span>
+          </p>
+        }
+      </article>
+    }
   `,
   host: { class: "block h-full" },
 })
@@ -110,7 +141,10 @@ export class PathCard {
   readonly selected = input(false);
   /** Keeps heading ids unique when the same path has a card twice on a page. */
   readonly idPrefix = input("");
+  /** The short card of the overview and the phone's deck. */
+  readonly compact = input(false);
   protected readonly fmt = inject(Format);
+  protected readonly store = inject(PlanStore);
   protected readonly t = inject(I18n).t;
 
   protected readonly name = computed(() => pathLabel(this.path(), this.t().dashboard.baseline));
@@ -147,7 +181,12 @@ export class PathCard {
     >
       @for (p of store.paths(); track p.id) {
         <div class="wl-deck-item">
-          <wl-path-card [path]="p" [selected]="p.id === store.selected()?.id" idPrefix="deck-" />
+          <wl-path-card
+            [path]="p"
+            [selected]="p.id === store.selected()?.id"
+            [compact]="true"
+            idPrefix="deck-"
+          />
         </div>
       }
     </div>

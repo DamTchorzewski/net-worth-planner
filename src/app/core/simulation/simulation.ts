@@ -30,6 +30,15 @@ export interface SimulationResult {
 /** The quick run behind the overview: small enough to finish in well under a second. */
 export const QUICK: RunSettings = { paths: 2000, seed: 2026, model: "normal" };
 const STRESS_PATHS = 1000;
+/** The size of the run behind each path's own range on the overview. */
+const BAND_PATHS = 1000;
+
+/** One path's P10–P90 range from its own quick run, kept while the path's projection is the same. */
+export interface PathBand {
+  projection: Projection;
+  p10: readonly number[];
+  p90: readonly number[];
+}
 /** Run sizes offered on the stress test page and used by the overview's run button. */
 export const PATH_COUNTS = [1000, 5000, 10000] as const;
 
@@ -75,8 +84,13 @@ export class Simulation {
     return q && sel && q.pathId === sel.id && q.projection === sel.projection ? q : null;
   });
 
+  /** Every path's own P10–P90 range (a small run each), so the overview can draw a band per path. */
+  readonly bands = signal<ReadonlyMap<string, PathBand>>(new Map());
+
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private bandTimer: ReturnType<typeof setTimeout> | undefined;
   private generation = 0;
+  private bandGeneration = 0;
 
   constructor() {
     effect(() => {
@@ -86,6 +100,36 @@ export class Simulation {
       // Wait for the plan to settle (typing, several edits) before using the cores.
       this.timer = setTimeout(() => untracked(() => void this.runQuick(sel)), 400);
     });
+    effect(() => {
+      const paths = this.store.paths();
+      clearTimeout(this.bandTimer);
+      // After the highlighted path's own run, so the overview's ring comes first.
+      this.bandTimer = setTimeout(() => untracked(() => void this.runBands(paths)), 900);
+    });
+  }
+
+  /** A small run per path whose projection changed; the others keep their range. */
+  private async runBands(paths: readonly PlanPath[]): Promise<void> {
+    const gen = ++this.bandGeneration;
+    const old = this.bands();
+    const next = new Map<string, PathBand>();
+    try {
+      for (const path of paths) {
+        const known = old.get(path.id);
+        if (known && known.projection === path.projection) {
+          next.set(path.id, known);
+          continue;
+        }
+        const h = path.household;
+        const input = simInput(h, path.projection, capitalRate(h));
+        const s = await this.pool.run(input, { ...QUICK, paths: BAND_PATHS });
+        if (gen !== this.bandGeneration) return;
+        next.set(path.id, { projection: path.projection, p10: s.bands.p10, p90: s.bands.p90 });
+      }
+      if (gen === this.bandGeneration) this.bands.set(next);
+    } catch {
+      // The ranges are a picture only: the ring and the stress tests report their own errors.
+    }
   }
 
   private async runQuick(path: PlanPath): Promise<void> {

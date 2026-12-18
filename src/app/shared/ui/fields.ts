@@ -74,10 +74,10 @@ export interface SelectOption {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wl-field">
-      <label [for]="id">{{ label() }}</label>
+      <label [for]="id" [class]="labelOnPhone() ? '' : 'max-lg:sr-only'">{{ label() }}</label>
       <select
         [id]="id"
-        class="wl-input"
+        [class]="labelOnPhone() ? 'wl-input' : 'wl-input max-lg:min-h-9 max-lg:py-1'"
         [value]="value()"
         (change)="value.set($any($event.target).value)"
         [attr.aria-describedby]="hint() ? id + '-hint' : null"
@@ -101,6 +101,8 @@ export class SelectField {
   readonly value = model<string>("");
   readonly name = input<string>();
   readonly hint = input<string | null>(null);
+  /** False: a phone shows only the box (the label stays for screen readers), for a compact picker. */
+  readonly labelOnPhone = input(true);
   protected readonly id = `wl-select-${nextId++}`;
 }
 

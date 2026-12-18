@@ -42,24 +42,29 @@ import { Viewport } from "../../core/layout/viewport";
     PathDeck,
   ],
   template: `
-    <wl-page-header [title]="t().pages.cashflow.title" [lead]="t().pages.cashflow.lead">
+    <wl-page-header
+      [title]="t().pages.cashflow.title"
+      [lead]="t().pages.cashflow.lead"
+      [phoneTitle]="t().pages.cashflow.phoneTitle"
+      [phoneLead]="t().pages.cashflow.phoneLead"
+    >
       <button
         type="button"
-        class="wl-button max-lg:min-h-9 max-lg:text-sm"
+        class="wl-button shrink-0 whitespace-nowrap max-lg:min-h-9 max-lg:text-sm"
         (click)="editFlow(null, 'income')"
       >
         <svg [wlIcon]="icons.Plus" [size]="18"></svg>{{ t().cashflow.addIncome }}
       </button>
       <button
         type="button"
-        class="wl-button-quiet max-lg:min-h-9 max-lg:text-sm"
+        class="wl-button-quiet shrink-0 whitespace-nowrap max-lg:min-h-9 max-lg:text-sm"
         (click)="editFlow(null, 'expense')"
       >
         <svg [wlIcon]="icons.Plus" [size]="18"></svg>{{ t().cashflow.addExpense }}
       </button>
       <button
         type="button"
-        class="wl-button-quiet max-lg:min-h-9 max-lg:text-sm"
+        class="wl-button-quiet shrink-0 whitespace-nowrap max-lg:min-h-9 max-lg:text-sm"
         (click)="editEvent(null)"
       >
         <svg [wlIcon]="icons.Plus" [size]="18"></svg>{{ t().cashflow.addEvent }}
@@ -71,13 +76,16 @@ import { Viewport } from "../../core/layout/viewport";
         <!-- Wide screens: the year's figures, then the diagram. Phones (order classes): the diagram
              first, the paths as swipeable cards, then the figures. -->
         <section aria-labelledby="year-title" class="flex flex-col">
-          <div class="mb-4 flex flex-wrap items-end justify-between gap-4">
-            <h2 id="year-title" class="text-xl font-semibold">
+          <div
+            class="mb-4 flex items-center justify-between gap-3 lg:flex-wrap lg:items-end lg:gap-4"
+          >
+            <h2 id="year-title" class="text-lg font-semibold lg:text-xl">
               {{ t().cashflow.yearTitle(y.year) }}
             </h2>
-            <div class="w-32 lg:w-40">
+            <div class="w-24 shrink-0 lg:w-40">
               <wl-select-field
                 name="year"
+                [labelOnPhone]="false"
                 [label]="t().common.year"
                 [options]="yearOptions()"
                 [value]="String(y.year)"

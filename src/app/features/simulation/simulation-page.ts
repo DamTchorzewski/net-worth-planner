@@ -23,7 +23,12 @@ import { McSummary } from "./mc-summary";
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon, PageHeader, Chart, Ring, SelectField, TextField, McSummary],
   template: `
-    <wl-page-header [title]="t().pages.simulation.title" [lead]="t().pages.simulation.lead" />
+    <wl-page-header
+      [title]="t().pages.simulation.title"
+      [lead]="t().pages.simulation.lead"
+      [phoneTitle]="t().pages.simulation.phoneTitle"
+      [phoneLead]="t().pages.simulation.phoneLead(store.paths().length || 1)"
+    />
 
     @if (!store.household()) {
       <p role="status" class="text-ink-2">{{ t().plan.loading }}</p>
